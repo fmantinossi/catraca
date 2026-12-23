@@ -8,6 +8,15 @@ from usecase.user.get_session_user_dto import SessionUserOutput
 
 
 @dataclass(frozen=True, slots=True)
+class SectionMessage:
+    """Resposta de uma acao da gestao, mostrada dentro da secao `section`, e nao no topo."""
+
+    section: str
+    text: str
+    success: bool
+
+
+@dataclass(frozen=True, slots=True)
 class HttpRequest:
     method: str
     path: str
@@ -24,6 +33,8 @@ class HttpRequest:
     form_error: AppError | None = None
     # Mensagem de sucesso, preenchida por um POST que reexibe a pagina em vez de redirecionar.
     notice: str | None = None
+    # Como `notice`, mas para uma secao da gestao, que decide onde mostrar.
+    section_message: SectionMessage | None = None
 
     @property
     def actor(self) -> SessionUserOutput:

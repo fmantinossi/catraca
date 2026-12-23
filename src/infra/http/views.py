@@ -7,7 +7,10 @@ from infra.http.types import HttpRequest
 
 
 class Views:
-    """Renderiza templates/. Todo template recebe `user`, `form`, `form_error` e `notice`."""
+    """Renderiza templates/.
+
+    Todo template recebe `user`, `form`, `form_error`, `notice` e `section_message`.
+    """
 
     def __init__(self, directory: Path) -> None:
         self._environment = Environment(
@@ -27,5 +30,6 @@ class Views:
             form=req.form,
             form_error=req.form_error,
             notice=req.notice,
+            section_message=req.section_message,
             **context,
         )

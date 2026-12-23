@@ -110,9 +110,10 @@ O esquema já tem tudo o que API, check-in, cancelamento e painel gravam ou leem
 5. **Resposta da ação:**
    - redirecionar para a gestão: `redirect(...)`;
    - recusar: deixe subir um `DomainError` ou `ConflictError`. Com `field`, a mensagem aparece no campo da seção; sem `field`, no topo da página;
-   - reexibir com mensagem de sucesso: `manage_page.handle(replace(req, notice="..."))`.
+   - reexibir com mensagem de sucesso: `manage_page.handle(replace(req, notice="..."))`;
+   - mostrar a mensagem dentro da seção: `section_message`, como em `check_in_ticket_handler.py`.
 
-Os nomes dos campos não podem se repetir entre seções. A edição já usa `name`, `starts_at`, `venue`, `capacity` e `price`.
+Os nomes dos campos não podem se repetir entre seções. A edição já usa `name`, `starts_at`, `venue`, `capacity` e `price`; o check-in, `code`.
 
 Os templates têm os filtros `brl` (centavos em `R$ 1.234,56`) e `date_time` (data em São Paulo).
 
