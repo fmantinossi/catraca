@@ -96,6 +96,8 @@ O pagamento passa por um gateway externo assíncrono, simulado no modo padrão. 
 - **R12.** O painel conta vendas da vitrine e da API: Confirmados (inclusive os que fizeram check-in); Pendentes; Check-ins (confirmados que fizeram check-in); Vagas disponíveis (R05); Receita (soma do valor pago pelos confirmados, ao preço vigente em cada compra); Estornados.
 - **R13.** Cada organizador só vê e opera os próprios eventos, inclusive pelo endereço direto da gestão. Participante e visitante não acessam a área de organizador.
 
+**Decisão do dono, além do brief (2026-12-23):** evento cujo início já passou não é vendido. Está à venda o evento publicado, não cancelado e com início no futuro; só ele aparece na vitrine e na listagem da API e aceita compras. Gestão, check-in, painel, cancelamento e ingressos já vendidos não mudam.
+
 **Gateway simulado** (pelo final do cartão): `0001` aprova em 2 a 5 s; `0002` recusa em 2 a 5 s; `0003` aprova em 30 a 40 s; `0004` recusa em 30 a 40 s; qualquer outro recusa em 2 a 5 s. O cartão tem 16 dígitos; fora disso, a compra é rejeitada antes de criar o ingresso.
 
 ### F01. Base e contas
@@ -283,6 +285,7 @@ graph TD
 - **F03-AC9** "Meus ingressos" mostra evento, status e código único de cada ingresso do participante, e só os dele (R09).
 - **F03-AC10** Cartão sem 16 dígitos é rejeitado sem criar ingresso.
 - **F03-AC11** Reiniciar o produto com compra pendente não perde a resposta do gateway (R08).
+- **F03-AC12** Evento publicado cujo início já passou sai da vitrine e recusa compra na vitrine, sem criar ingresso; a gestão e os ingressos já vendidos continuam funcionando.
 
 ### F04. API de parceiros
 - **F04-AC1** Sem chave ou com chave inválida, as três rotas respondem 401 com unauthorized.
@@ -291,6 +294,7 @@ graph TD
 - **F04-AC4** Os erros da compra são verificados na ordem 422, 404 e 409, com os códigos do contrato (R02, R07).
 - **F04-AC5** A consulta devolve ingresso de qualquer canal com os campos do contrato; inexistente responde 404 com ticket_not_found.
 - **F04-AC6** Em duas rodadas com eventos novos de lotação 5, 30 compras simultâneas pela API resultam em exatamente 5 respostas 202 e 25 respostas 409 (R07).
+- **F04-AC7** Evento publicado cujo início já passou não consta na listagem, e sua compra responde 404 com event_not_available.
 
 ### F05. Check-in
 - **F05-AC1** Cada situação de R10 exibe a mensagem exata, na ordem da lista (R10).

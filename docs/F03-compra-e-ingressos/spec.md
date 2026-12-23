@@ -14,6 +14,7 @@ Compra de um ingresso com lotação garantida sob concorrência, gateway simulad
 - **Lotação (R07):** a compra abre transação, trava a linha do evento com `SELECT ... FOR UPDATE`, conta `pending` + `confirmed` e só então insere. A contagem ocorre depois do lock, em comando separado, para que READ COMMITTED enxergue o que a transação anterior gravou. Toda escrita que afeta vagas usa o mesmo lock: compra, edição de lotação, resposta do gateway e cancelamento.
 - **Ordem de locks:** evento, depois ingresso. Quem parte do ingresso lê o `event_id` sem lock, trava o evento e relê o ingresso travado.
 - **Caso de uso único:** `purchase_ticket` recebe evento, cartão, e-mail do comprador e, opcionalmente, id do participante. F04 usa a mesma classe. Ordem: formato do cartão, evento disponível, vaga.
+- **À venda:** publicado, não cancelado e com início maior que o relógio injetado. A vitrine, a página pública e a compra usam a mesma definição; na compra, ela é conferida com o evento travado. Evento já iniciado responde como indisponível (404). Gestão, resposta do gateway e "Meus ingressos" não dependem dela.
 - **Preço:** `price_paid_cents` é copiado do evento travado.
 - **Gateway assíncrono:** ingresso e cobrança são gravados na mesma transação e a resposta sai logo após o commit. O número do cartão não é gravado: só o resultado previsto pelo simulador e o vencimento (`due_at`).
 - **Atrasos:** rápidos sorteados em 2,0 a 4,0 s e lentos em 31 a 38 s, dentro das faixas do brief e com folga para o processamento. `GATEWAY_DELAY_SCALE` (padrão 1) existe só para testes.

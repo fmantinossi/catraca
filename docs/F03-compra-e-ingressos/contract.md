@@ -34,6 +34,7 @@ Each gate must pass for the feature to be considered ready.
 | F03-AC9 "Meus ingressos" mostra evento, status e código único de cada ingresso do participante, e só os dele (R09). | UI-COMPRA-01, E2E-INGRESSOS-01 |
 | F03-AC10 Cartão sem 16 dígitos é rejeitado sem criar ingresso. | API-COMPRA-02 |
 | F03-AC11 Reiniciar o produto com compra pendente não perde a resposta do gateway (R08). | WRK-GATEWAY-04 |
+| F03-AC12 Evento publicado cujo início já passou sai da vitrine e recusa compra na vitrine, sem criar ingresso; a gestão e os ingressos já vendidos continuam funcionando. | API-COMPRA-05, UI-INICIADO-01 |
 | X-F01-F03 A conta criada em F01 compra em F03 e vê o ingresso em "Meus ingressos"; visitante é levado ao login e outro participante não vê o ingresso (R09). | E2E-INGRESSOS-01, API-COMPRA-03 |
 | X-F02-F03 Lotação, preço e estado definidos em F02 valem na compra de F03: rascunho não vende, a compra grava o preço vigente e a lotação editada muda as vagas (R02, R03, R05). | API-COMPRA-04, E2E-PRECO-01, API-LOTACAO-02 |
 
@@ -68,6 +69,13 @@ Each gate must pass for the feature to be considered ready.
 - when: comprar com cartão válido
 - then:
   - 404 e nenhum ingresso criado
+
+#### `API-COMPRA-05` — evento já iniciado não vende
+- given: evento publicado com vaga e um ingresso confirmado, cujo início foi levado ao passado direto no banco do ambiente; sessão de participante
+- when: comprar com cartão válido
+- then:
+  - 404 e nenhum ingresso criado
+  - o ingresso já vendido continua confirmado
 
 ### Esgotado
 
@@ -123,6 +131,16 @@ Each gate must pass for the feature to be considered ready.
 - then:
   - a página mostra `Ingressos esgotados`
   - não há formulário de compra
+
+### Iniciado
+
+#### `UI-INICIADO-01` — fora da vitrine, dentro da gestão
+- given: o evento de API-COMPRA-05
+- when: abrir a vitrine, a página pública do evento, a gestão como dono e "Meus ingressos" como comprador
+- then:
+  - a vitrine não mostra o evento e a página pública responde 404
+  - a gestão mostra o evento
+  - "Meus ingressos" mostra o ingresso confirmado
 
 ## Worker
 **Verification mode:** disparar a compra; observar o status do ingresso e as vagas depois da resposta do gateway.
