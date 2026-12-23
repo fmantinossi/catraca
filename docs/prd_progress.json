@@ -106,13 +106,13 @@
         "F05",
         "F06"
       ],
-      "status": "implemented",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F07-painel/eval-report-2026-12-23T16-27-19Z.md",
       "started_at": "2026-12-23T16:10:23Z",
-      "completed_at": null,
-      "updated_at": "2026-12-23T16:26:48Z"
+      "completed_at": "2026-12-23T16:33:51Z",
+      "updated_at": "2026-12-23T16:33:51Z"
     }
   }
 }
