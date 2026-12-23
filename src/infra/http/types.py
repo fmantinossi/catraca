@@ -3,6 +3,9 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from domain._shared.errors import AppError
+from usecase.user.get_session_user_dto import SessionUserOutput
+
 
 @dataclass(frozen=True, slots=True)
 class HttpRequest:
@@ -11,9 +14,14 @@ class HttpRequest:
     params: Mapping[str, str] = field(default_factory=dict)
     query: Mapping[str, str] = field(default_factory=dict)
     headers: Mapping[str, str] = field(default_factory=dict)
+    cookies: Mapping[str, str] = field(default_factory=dict)
     # Corpo cru e, quando o tipo e application/x-www-form-urlencoded, os campos.
     body: bytes = b""
     form: Mapping[str, str] = field(default_factory=dict)
+    # Preenchido pelo SessionMiddleware.
+    user: SessionUserOutput | None = None
+    # Preenchido pelo FormErrorMiddleware ao reexibir a pagina do formulario.
+    form_error: AppError | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,3 +31,8 @@ class HttpResponse:
     status: int
     body: str | Mapping[str, object] | list[object] = ""
     headers: Mapping[str, str] = field(default_factory=dict)
+
+
+def redirect(location: str, headers: Mapping[str, str] | None = None) -> HttpResponse:
+    """303: depois de um POST, o navegador abre `location` com GET."""
+    return HttpResponse(303, headers={"Location": location, **(headers or {})})

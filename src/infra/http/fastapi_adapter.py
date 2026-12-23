@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from domain._shared.errors import NotFoundError
 from infra.http.error_handler import ErrorHandler
+from infra.http.middleware.session_middleware import SessionMiddleware
 from infra.http.route import HttpRoute
 from infra.http.types import HttpRequest, HttpResponse
 
@@ -26,15 +27,18 @@ def _unknown_route(req: HttpRequest) -> HttpResponse:
     raise PageNotFoundError("Página não encontrada")
 
 
-def build_fastapi(routes: Iterable[HttpRoute], errors: ErrorHandler) -> FastAPI:
+def build_fastapi(
+    routes: Iterable[HttpRoute], session: SessionMiddleware, errors: ErrorHandler
+) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     def endpoint_for(handle: Handle) -> Endpoint:
         def dispatch(req: HttpRequest) -> HttpResponse:
             try:
+                req = session.identify(req)
                 return handle(req)
             except Exception as error:
-                return errors.to_http_response(error)
+                return errors.to_http_response(error, req)
 
         async def endpoint(request: Request) -> Response:
             req = await _to_http_request(request)
@@ -66,6 +70,7 @@ async def _to_http_request(request: Request) -> HttpRequest:
         params={key: str(value) for key, value in request.path_params.items()},
         query=dict(request.query_params),
         headers=dict(request.headers),
+        cookies=request.cookies,
         body=body,
         form=dict(parse_qsl(body.decode("utf-8", "replace"), keep_blank_values=True))
         if is_form

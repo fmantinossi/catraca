@@ -20,6 +20,7 @@ FROM base AS app
 RUN uv sync --locked --no-dev
 COPY alembic.ini ./
 COPY migrations ./migrations
+COPY templates ./templates
 COPY src ./src
 USER nobody
 CMD ["uvicorn", "main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
