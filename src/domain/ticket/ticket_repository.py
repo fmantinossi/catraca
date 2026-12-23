@@ -24,4 +24,11 @@ class TicketRepository(Protocol):
         """Upsert por id. Codigo de outro ingresso: TicketCodeTakenError."""
         ...
 
+    def cancel_all_of_event(self, event_id: EventId) -> None:
+        """Aplica Ticket.refund aos confirmados e Ticket.cancel aos pendentes do evento (R11).
+
+        Chame com o evento travado: nenhuma compra entra entre o cancelamento e esta gravacao.
+        """
+        ...
+
     def delete(self, ticket_id: TicketId) -> None: ...

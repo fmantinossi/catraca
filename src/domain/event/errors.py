@@ -93,6 +93,13 @@ class EventAlreadyPublishedError(ConflictError):
         super().__init__("O evento já está publicado")
 
 
+class EventNotPublishedError(ConflictError):
+    code = "EVENT_NOT_PUBLISHED"
+
+    def __init__(self) -> None:
+        super().__init__("Só um evento publicado pode ser cancelado")
+
+
 class EventCancelledError(ConflictError):
     code = "EVENT_CANCELLED"
 

@@ -3,6 +3,7 @@ from domain.ticket.errors import TicketCodeTakenError
 from domain.ticket.ticket_code_vo import TicketCode
 from domain.ticket.ticket_entity import Ticket
 from domain.ticket.ticket_id_vo import TicketId
+from domain.ticket.ticket_status_vo import TicketStatus
 
 
 class TicketInMemoryRepository:
@@ -26,6 +27,15 @@ class TicketInMemoryRepository:
         if any(t.code == ticket.code and t.id != ticket.id for t in self.tickets.values()):
             raise TicketCodeTakenError
         self.tickets[ticket.id] = ticket
+
+    def cancel_all_of_event(self, event_id: EventId) -> None:
+        for ticket in self.tickets.values():
+            if ticket.event_id != event_id:
+                continue
+            if ticket.status is TicketStatus.CONFIRMED:
+                ticket.refund()
+            elif ticket.status is TicketStatus.PENDING:
+                ticket.cancel()
 
     def delete(self, ticket_id: TicketId) -> None:
         self.tickets.pop(ticket_id, None)

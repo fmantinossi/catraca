@@ -1,4 +1,4 @@
-from sqlalchemy import Engine, Select, delete, select
+from sqlalchemy import Engine, Select, case, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
@@ -7,6 +7,7 @@ from domain.ticket.errors import TicketCodeTakenError
 from domain.ticket.ticket_code_vo import TicketCode
 from domain.ticket.ticket_entity import Ticket
 from domain.ticket.ticket_id_vo import TicketId
+from domain.ticket.ticket_status_vo import TicketStatus
 from infra.persistence.ticket_tables import tickets
 from infra.persistence.transaction_context import current_connection
 from infra.repository.ticket.ticket_mapper import TicketMapper
@@ -41,6 +42,20 @@ class TicketSqlAlchemyRepository:
             if "uq_tickets_code" in str(error.orig):
                 raise TicketCodeTakenError from error
             raise
+
+    def cancel_all_of_event(self, event_id: EventId) -> None:
+        # Um comando so, sem carregar os ingressos. Um teste compara com as transicoes de Ticket.
+        after_cancellation = {
+            TicketStatus.CONFIRMED.value: TicketStatus.REFUNDED.value,
+            TicketStatus.PENDING.value: TicketStatus.CANCELLED.value,
+        }
+        statement = (
+            update(tickets)
+            .where(tickets.c.event_id == event_id.value, tickets.c.status.in_(after_cancellation))
+            .values(status=case(after_cancellation, value=tickets.c.status))
+        )
+        with current_connection(self._engine) as connection:
+            connection.execute(statement)
 
     def delete(self, ticket_id: TicketId) -> None:
         with current_connection(self._engine) as connection:

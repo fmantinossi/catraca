@@ -87,13 +87,13 @@
         "F02",
         "F03"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "completed_at": null,
-      "updated_at": "2026-12-23T14:37:03Z"
+      "report_path": "docs/F06-cancelamento/eval-report-2026-12-23T16-00-59Z.md",
+      "started_at": "2026-12-23T15:45:23Z",
+      "completed_at": "2026-12-23T16:05:59Z",
+      "updated_at": "2026-12-23T16:05:59Z"
     },
     "F07": {
       "name": "Painel",

@@ -7,6 +7,7 @@ from domain.event.errors import (
     EventAlreadyPublishedError,
     EventCancelledError,
     EventNotAvailableError,
+    EventNotPublishedError,
     InvalidEventNameError,
     InvalidVenueError,
     SoldOutError,
@@ -128,6 +129,16 @@ class Event:
             raise EventAlreadyPublishedError
         _ensure_future(self._starts_at, now)
         self._status = EventStatus.PUBLISHED
+
+    def cancel(self) -> None:
+        """Irreversivel (R11). Vale tambem para evento ja iniciado.
+
+        Os ingressos mudam na mesma transacao: TicketRepository.cancel_all_of_event.
+        """
+        self._ensure_not_cancelled()
+        if self._status is not EventStatus.PUBLISHED:
+            raise EventNotPublishedError
+        self._status = EventStatus.CANCELLED
 
     def is_on_sale(self, now: datetime) -> bool:
         """Publicado, nao cancelado e com inicio no futuro. Ter vaga e outra pergunta.

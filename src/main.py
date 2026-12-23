@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI
 
+from compose_cancel import compose_cancel
 from compose_check_in import compose_check_in
 from compose_event import compose_event, compose_manage_page
 from compose_health import compose_health
@@ -24,6 +25,7 @@ def build_app(config: Config) -> FastAPI:
         *compose_event(shared, manage_page),
         *compose_ticket(shared),
         *compose_check_in(shared, manage_page),
+        *compose_cancel(shared, manage_page),
         *compose_partner(shared),
     ]
     return build_fastapi(

@@ -9,6 +9,7 @@ from domain.event.errors import (
     EventAlreadyPublishedError,
     EventCancelledError,
     EventNotAvailableError,
+    EventNotPublishedError,
     InvalidCapacityError,
     InvalidEventNameError,
     InvalidPriceError,
@@ -129,6 +130,26 @@ def test_draft_whose_start_has_passed_is_not_published() -> None:
     with pytest.raises(StartsAtInPastError):
         event.publish(NOW)
     assert event.status is EventStatus.DRAFT
+
+
+@pytest.mark.parametrize("starts_at", [LATER, NOW - timedelta(days=1)])
+def test_published_event_is_cancelled_once_even_after_it_starts(starts_at: datetime) -> None:
+    event = _in_status(EventStatus.PUBLISHED, starts_at=starts_at)
+    event.cancel()
+
+    assert event.status is EventStatus.CANCELLED
+    with pytest.raises(EventCancelledError):
+        event.cancel()
+
+
+def test_draft_is_not_cancelled_and_can_still_be_published() -> None:
+    event = _create()
+
+    with pytest.raises(EventNotPublishedError):
+        event.cancel()
+    event.publish(NOW)
+
+    assert event.status is EventStatus.PUBLISHED
 
 
 def test_cancelled_event_refuses_everything_even_with_invalid_values() -> None:

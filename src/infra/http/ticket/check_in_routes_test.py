@@ -67,14 +67,16 @@ def _check_in(client: TestClient, event: Event, code: str) -> Response:
 
 
 def _answer(response: Response) -> tuple[int, str]:
-    """Status e a mensagem, que precisa ser a unica de R10 na pagina e estar na secao."""
-    [shown] = [message for message in MESSAGES if message in response.text]
-    assert response.text.count(shown) == 1
+    """Status e a mensagem, que precisa ser a unica de R10 na secao.
+
+    Fora da secao, a gestao pode repetir "Evento cancelado" como estado do evento (F06).
+    """
     section = re.search(
         r'<section aria-labelledby="check-in-title">.*?</section>', response.text, re.DOTALL
     )
     assert section is not None
-    assert shown in section[0]
+    [shown] = [message for message in MESSAGES if message in section[0]]
+    assert section[0].count(shown) == 1
     assert "<h1>Show</h1>" in response.text
     return response.status_code, shown
 

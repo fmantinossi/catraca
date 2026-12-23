@@ -1,0 +1,20 @@
+{# A confirmacao e o <details>: o botao so aparece depois de aberto, sem JavaScript. #}
+{% if event.status == "published" %}
+<section aria-labelledby="cancel-title">
+  <h2 id="cancel-title">Cancelar</h2>
+  <details>
+    <summary>Cancelar evento</summary>
+    <p>O cancelamento não pode ser desfeito. O evento sai da vitrine, os ingressos confirmados são
+      estornados e os pendentes, cancelados.</p>
+    <form method="post" action="/organizador/eventos/{{ event.id }}/cancelar">
+      <button type="submit">Confirmar cancelamento</button>
+    </form>
+  </details>
+</section>
+{% elif event.status == "cancelled" %}
+<section aria-labelledby="cancelled-title">
+  <h2 id="cancelled-title">Evento cancelado</h2>
+  <p>As vendas foram encerradas, os ingressos confirmados foram estornados e os pendentes,
+    cancelados. O evento não pode mais ser editado nem publicado.</p>
+</section>
+{% endif %}
