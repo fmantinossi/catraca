@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Constroi, sobe e migra o produto. So termina com ele respondendo.
+# Constroi, sobe, migra e executa a seed. So termina com ele respondendo.
 # Repetir e seguro: atualiza o que mudou e mantem os dados.
 set -eu
 cd "$(dirname -- "$0")/.."
@@ -10,6 +10,7 @@ URL="http://localhost:$CATRACA_PORT"
 compose build
 compose up --detach --wait db
 compose run --rm -T web alembic upgrade heads </dev/null
+compose run --rm -T web python src/seed.py </dev/null
 if ! compose up --detach --wait --remove-orphans; then
   compose ps --all >&2
   compose logs --tail 40 >&2

@@ -1,17 +1,28 @@
 """Composicao: dependencias comuns a todas as features (web, seed e worker)."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from sqlalchemy import Engine
 
 from config.env import Config
+from domain._shared.unit_of_work import UnitOfWork
 from infra.persistence.database import build_engine
+from infra.persistence.sqlalchemy_unit_of_work import SqlAlchemyUnitOfWork
 
 
 @dataclass(frozen=True, slots=True)
 class Shared:
     engine: Engine
+    unit_of_work: UnitOfWork
+    clock: Callable[[], datetime]
 
 
 def build_shared(config: Config) -> Shared:
-    return Shared(engine=build_engine(config.database_url))
+    engine = build_engine(config.database_url)
+    return Shared(
+        engine=engine,
+        unit_of_work=SqlAlchemyUnitOfWork(engine),
+        clock=lambda: datetime.now(UTC),
+    )

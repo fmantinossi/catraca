@@ -6,7 +6,7 @@ import pytest
 from alembic import command
 from alembic.config import Config as AlembicConfig
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from config.env import Config, load_config
 from infra.persistence.database import build_engine
@@ -28,7 +28,21 @@ def engine(config: Config) -> Iterator[Engine]:
 
 
 @pytest.fixture
-def client(config: Config, engine: Engine) -> TestClient:
+def database(engine: Engine) -> Engine:
+    """Banco migrado e vazio. Limpa toda tabela que existir: feature nova nao mexe aqui."""
+    with engine.begin() as connection:
+        tables = connection.scalars(
+            text(
+                "SELECT quote_ident(tablename) FROM pg_tables"
+                " WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+            )
+        ).all()
+        connection.execute(text(f"TRUNCATE {', '.join(tables)} CASCADE"))
+    return engine
+
+
+@pytest.fixture
+def client(config: Config, database: Engine) -> TestClient:
     return TestClient(build_app(config), follow_redirects=False)
 
 
