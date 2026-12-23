@@ -10,6 +10,8 @@ x-app: &app
     DATABASE_URL: postgresql+psycopg://catraca:catraca@db:5432/catraca
     # Multiplica a demora do gateway simulado. So testes usam valor diferente de 1.
     GATEWAY_DELAY_SCALE: ${GATEWAY_DELAY_SCALE:-1}
+    # Chave da API de parceiros, documentada no README.
+    PARTNER_API_KEY: ${PARTNER_API_KEY:-catraca-parceiro-dev}
 
 services:
   db:
