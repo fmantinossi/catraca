@@ -151,14 +151,36 @@ test('envio duplo libera a entrada uma vez só, e voltar permite enviar de novo'
     await submit();
 
     await expect(page.locator('#check-in-answer')).toHaveText(ADMITTED);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter'); // Leitor atrasado: o campo está vazio e em foco.
+    await page.waitForTimeout(300);
     await expect(page.locator('#check-in-answer')).toHaveText(ADMITTED);
     expect(sent).toBe(1);
   }
 
+  await page.waitForTimeout(1500);
   await checkIn(page, '', INVALID);
   await page.goBack();
   await checkIn(page, 'ZZZZZZZZ', INVALID);
+});
+
+test('envio sem resposta não deixa o formulário travado', async ({ page }) => {
+  await login(page);
+  await publish(page);
+  const button = section(page).getByRole('button', { name: 'Fazer check-in' });
+  let sent = 0;
+  await page.route('**/check-in', (route) => {
+    sent += 1;
+    return route.fulfill({ status: 204 });
+  });
+
+  await section(page).getByLabel('Código do ingresso').fill('ZZZZZZZZ');
+  await button.click();
+  await button.click();
+  await expect.poll(() => sent).toBe(1);
+  await page.waitForTimeout(3000);
+  await button.click();
+  await expect.poll(() => sent).toBe(2);
 });
 
 test('página restaurada pelo navegador volta a enviar', async ({ page }) => {
