@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination %}
+{% block title %}Eventos à venda{% endblock %}
+{% block content %}
+<h1>Eventos à venda</h1>
+{% for event in events.items %}
+<article>
+  <h2><a href="/eventos/{{ event.id }}">{{ event.name }}</a></h2>
+  <p>{{ event.starts_at | date_time }}, {{ event.venue }}</p>
+  <p>{{ event.price_cents | brl }}</p>
+</article>
+{% else %}
+<p>Nenhum evento à venda no momento.</p>
+{% endfor %}
+{{ pagination(events) }}
+{% endblock %}

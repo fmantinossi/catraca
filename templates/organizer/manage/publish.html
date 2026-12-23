@@ -1,0 +1,9 @@
+{% if event.status == "draft" %}
+<section aria-labelledby="publish-title">
+  <h2 id="publish-title">Publicar</h2>
+  <p>Depois de publicado, o evento aparece na vitrine.</p>
+  <form method="post" action="/organizador/eventos/{{ event.id }}/publicar">
+    <button type="submit">Publicar</button>
+  </form>
+</section>
+{% endif %}

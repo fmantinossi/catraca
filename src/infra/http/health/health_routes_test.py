@@ -21,3 +21,5 @@ def test_health_is_503_without_the_database() -> None:
 def test_unknown_route_and_method_are_404(client: TestClient) -> None:
     assert client.get("/nao-existe").status_code == 404
     assert client.post("/health").status_code == 404
+    assert client.get("/health/").status_code == 404
+    assert client.get("/organizador/").status_code == 404

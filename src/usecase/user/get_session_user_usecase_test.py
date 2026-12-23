@@ -1,4 +1,6 @@
+import hashlib
 from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
 
 import pytest
 
@@ -75,3 +77,16 @@ def test_unknown_token_identifies_nobody() -> None:
 def test_wrong_credentials_always_give_the_same_error(email: str, password: str) -> None:
     with pytest.raises(InvalidCredentialsError):
         Scenario().login(email, password)
+
+
+@pytest.mark.parametrize("email", ["ana@x.com", "outra@x.com", "nao-e-email"])
+def test_wrong_credentials_cost_one_password_check_with_or_without_account(email: str) -> None:
+    scenario = Scenario()
+
+    with (
+        patch("hashlib.scrypt", wraps=hashlib.scrypt) as scrypt,
+        pytest.raises(InvalidCredentialsError),
+    ):
+        scenario.login(email, "errada123")
+
+    assert scrypt.call_count == 1

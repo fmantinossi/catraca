@@ -1,0 +1,24 @@
+{# As secoes sao incluidas na ordem da composicao (src/main.py). Cada uma decide o que mostrar
+   em cada estado: evento cancelado nao mostra formularios. #}
+{% extends "base.html" %}
+{% from "_form.html" import general_error %}
+{% from "organizer/_event.html" import status_label %}
+{% block title %}{{ event.name }}{% endblock %}
+{% block content %}
+<p><a href="/organizador">Meus eventos</a></p>
+<h1>{{ event.name }}</h1>
+{{ general_error(form_error) }}
+{% if notice %}
+<p role="status">{{ notice }}</p>
+{% endif %}
+<dl>
+  <dt>Estado</dt><dd>{{ status_label(event.status) }}</dd>
+  <dt>Início</dt><dd>{{ event.starts_at | date_time }}</dd>
+  <dt>Local</dt><dd>{{ event.venue }}</dd>
+  <dt>Lotação</dt><dd>{{ event.capacity }}</dd>
+  <dt>Preço</dt><dd>{{ event.price_cents | brl }}</dd>
+</dl>
+{% for section in sections %}
+{% include section.template %}
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,137 @@
+from datetime import UTC, datetime
+from typing import TypedDict, Unpack
+
+import pytest
+
+from domain._shared.errors import DomainError
+from domain.event.errors import (
+    EventAlreadyPublishedError,
+    EventCancelledError,
+    InvalidCapacityError,
+    InvalidEventNameError,
+    InvalidPriceError,
+    InvalidVenueError,
+    StartsAtInPastError,
+)
+from domain.event.event_entity import Event
+from domain.event.event_status_vo import EventStatus
+from domain.user.user_id_vo import UserId
+
+NOW = datetime(2030, 1, 1, 12, 0, tzinfo=UTC)
+LATER = datetime(2030, 2, 1, tzinfo=UTC)
+# 09:00 em Sao Paulo e exatamente o instante NOW.
+RIGHT_NOW = "2030-01-01T09:00"
+
+
+class Fields(TypedDict, total=False):
+    name: str
+    starts_at: str
+    venue: str
+    capacity: str
+    price: str
+
+
+VALID: Fields = {
+    "name": " Show ",
+    "starts_at": "2030-02-01T20:00",
+    "venue": " Bar do Zé ",
+    "capacity": "2",
+    "price": "100,00",
+}
+INVALID: list[tuple[Fields, type[DomainError]]] = [
+    ({"name": "  "}, InvalidEventNameError),
+    ({"name": "a" * 121}, InvalidEventNameError),
+    ({"name": "a\x00b"}, InvalidEventNameError),
+    ({"venue": ""}, InvalidVenueError),
+    ({"venue": "a" * 201}, InvalidVenueError),
+    ({"capacity": "0"}, InvalidCapacityError),
+    ({"price": "0"}, InvalidPriceError),
+    ({"starts_at": RIGHT_NOW}, StartsAtInPastError),
+]
+
+
+def _create(**changes: Unpack[Fields]) -> Event:
+    fields: Fields = {**VALID, **changes}
+    return Event.create(organizer_id=UserId.generate(), now=NOW, **fields)
+
+
+def _edit(event: Event, **changes: Unpack[Fields]) -> None:
+    fields: Fields = {**VALID, **changes}
+    event.edit(now=NOW, **fields)
+
+
+def _in_status(status: EventStatus, starts_at: datetime = LATER) -> Event:
+    return Event.restore(
+        event_id=UserId.generate().value,
+        organizer_id=UserId.generate().value,
+        name="Show",
+        starts_at=starts_at,
+        venue="Bar",
+        capacity=2,
+        price_cents=100,
+        status=status.value,
+        created_at=NOW,
+    )
+
+
+def _values(event: Event) -> tuple[object, ...]:
+    return (event.name, event.starts_at, event.venue, event.capacity, event.price, event.status)
+
+
+def test_new_event_is_a_draft_with_clean_values() -> None:
+    event = _create()
+
+    assert (event.name, event.venue, event.status) == ("Show", "Bar do Zé", EventStatus.DRAFT)
+    assert event.starts_at.value == datetime(2030, 2, 1, 23, 0, tzinfo=UTC)
+    assert (event.capacity.value, event.price.cents) == (2, 10_000)
+
+
+@pytest.mark.parametrize(("changes", "error"), INVALID)
+def test_invalid_event_is_not_created(changes: Fields, error: type[DomainError]) -> None:
+    with pytest.raises(error):
+        _create(**changes)
+
+
+@pytest.mark.parametrize(("changes", "error"), INVALID)
+def test_invalid_edit_changes_nothing(changes: Fields, error: type[DomainError]) -> None:
+    event = _in_status(EventStatus.PUBLISHED)
+    before = _values(event)
+
+    with pytest.raises(error):
+        _edit(event, **changes)
+
+    assert _values(event) == before
+
+
+def test_edit_keeps_the_status() -> None:
+    event = _in_status(EventStatus.PUBLISHED)
+
+    _edit(event, name="Outro")
+
+    assert (event.name, event.status) == ("Outro", EventStatus.PUBLISHED)
+
+
+def test_draft_is_published_once() -> None:
+    event = _create()
+    event.publish(NOW)
+
+    assert event.status is EventStatus.PUBLISHED
+    with pytest.raises(EventAlreadyPublishedError):
+        event.publish(NOW)
+
+
+def test_draft_whose_start_has_passed_is_not_published() -> None:
+    event = _in_status(EventStatus.DRAFT, starts_at=NOW)
+
+    with pytest.raises(StartsAtInPastError):
+        event.publish(NOW)
+    assert event.status is EventStatus.DRAFT
+
+
+def test_cancelled_event_refuses_everything_even_with_invalid_values() -> None:
+    event = _in_status(EventStatus.CANCELLED)
+
+    with pytest.raises(EventCancelledError):
+        _edit(event, capacity="0")
+    with pytest.raises(EventCancelledError):
+        event.publish(NOW)

@@ -2,8 +2,8 @@
 
 from fastapi import FastAPI
 
+from compose_event import compose_event, compose_manage_page
 from compose_health import compose_health
-from compose_page import compose_page
 from compose_shared import build_shared
 from compose_user import compose_session, compose_user
 from config.env import Config, load_config
@@ -13,10 +13,12 @@ from infra.http.fastapi_adapter import build_fastapi
 
 def build_app(config: Config) -> FastAPI:
     shared = build_shared(config)
+    # Features com secao na gestao recebem manage_page; a ordem abaixo e a ordem das secoes.
+    manage_page = compose_manage_page(shared)
     routes = [
         *compose_health(shared),
-        *compose_page(shared),
         *compose_user(shared),
+        *compose_event(shared, manage_page),
     ]
     return build_fastapi(routes, compose_session(shared), ErrorHandler(shared.views))
 
