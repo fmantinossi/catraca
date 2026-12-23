@@ -23,13 +23,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "pending",
+      "status": "implemented",
       "cycles": 0,
       "failure_reason": null,
       "report_path": null,
-      "started_at": null,
+      "started_at": "2026-12-23T15:02:53Z",
       "completed_at": null,
-      "updated_at": "2026-12-23T14:37:03Z"
+      "updated_at": "2026-12-23T15:08:55Z"
     },
     "F03": {
       "name": "Compra e ingressos",

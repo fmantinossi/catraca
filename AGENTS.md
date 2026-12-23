@@ -75,9 +75,26 @@ Features são implementadas em paralelo. Crie arquivos próprios e altere o mín
 2. **Composição e rotas:** um `src/compose_<feature>.py` que instancia os casos de uso e devolve `list[HttpRoute]`. Em `src/main.py` entram só o import e uma linha na lista de rotas.
 3. **Tabelas:** um arquivo de tabelas em `src/infra/persistence` e uma migration em `migrations/versions`, com `revision` iniciada pelo ID da feature. Aponte `down_revision` para a última migration existente ao começar. Duas features podem partir da mesma: `start.sh` e os testes sobem todas as pontas.
 4. **Formulários:** o handler do POST deixa o erro de domínio subir. `FormErrorMiddleware(página, handler)` reexibe a página do GET com os valores enviados e a mensagem. Use os macros de `templates/_form.html`.
-5. **Página de gestão do evento:** é montada de seções. Cada feature acrescenta a sua em um template próprio, com rota de POST própria, e uma linha na lista de seções da página.
+5. **Página de gestão do evento:** é uma lista de seções. Veja "Seção na gestão do evento", abaixo.
 6. **Resposta que não é página (API):** envolva o handler em um middleware próprio que traduza os erros em JSON, como `FormErrorMiddleware` faz para formulários.
 7. **Testes:** as fixtures `client`, `database` e `config` de `conftest.py` já entregam o banco migrado e vazio, com qualquer tabela nova. Fluxos de navegador vão em um arquivo próprio em `tests/e2e`.
+
+### Seção na gestão do evento
+
+`GET /organizador/eventos/{event_id}` mostra os dados do evento e, na ordem da composição, as seções registradas. Uma feature acrescenta a sua sem alterar a página nem as outras seções:
+
+1. **Template:** `templates/organizer/manage/<secao>.html`, com uma `<section>`. Recebe `event` (`EventView`), `section.data`, `form` e `form_error`. A seção decide o que mostrar em cada `event.status`; em evento cancelado, nenhum formulário.
+2. **Registro:** `compose_<feature>(shared, manage_page)` chama `manage_page.add_section(ManageSection("organizer/manage/<secao>.html", load))` e devolve as rotas. `load` é opcional: recebe o `EventView`, só depois de conferida a posse, e devolve o `section.data`.
+3. **`src/main.py`:** a linha `*compose_<feature>(shared, manage_page),`. A posição dela na lista é a posição da seção. Se duas features conflitarem aqui, mantenha as duas linhas.
+4. **Ação:** `POST /organizador/eventos/{event_id}/<acao>`, sempre com o parâmetro `event_id`, em `RoleMiddleware(Role.ORGANIZER, FormErrorMiddleware(manage_page, handler))`. O caso de uso recebe `actor_id`, lê o evento com `find_by_id_for_update` dentro de `UnitOfWork.run` e lança `EventNotFoundError` se ele não existir ou não for do ator, antes de qualquer outra validação.
+5. **Resposta da ação:**
+   - redirecionar para a gestão: `redirect(...)`;
+   - recusar: deixe subir um `DomainError` ou `ConflictError`. Com `field`, a mensagem aparece no campo da seção; sem `field`, no topo da página;
+   - reexibir com mensagem de sucesso: `manage_page.handle(replace(req, notice="..."))`.
+
+Os nomes dos campos não podem se repetir entre seções. A edição já usa `name`, `starts_at`, `venue`, `capacity` e `price`.
+
+Os templates têm os filtros `brl` (centavos em `R$ 1.234,56`) e `date_time` (data em São Paulo).
 
 ## Mapa dos artefatos
 
@@ -85,15 +102,15 @@ Features são implementadas em paralelo. Crie arquivos próprios e altere o mín
 |---|---|
 | `docs/PRD.md` | Requisitos, regras R01 a R13, dependências entre features e critérios de aceite |
 | `docs/prd_progress.json` | Estado de cada feature |
-| `docs/F01-base-e-contas` | `spec.md`, `plan.md` e `contract.md` da F01. Cada feature tem uma pasta igual, que também guarda os relatórios de avaliação |
+| `docs/F01-base-e-contas`, `docs/F02-eventos` | `spec.md`, `plan.md` e `contract.md`. Cada feature tem uma pasta igual, que também guarda os relatórios de avaliação |
 | `.claude/skills` | Skills do processo: `prd-writer`, `spec-writer`, `implement-feature`, `evaluator`, `fix-runner` e as demais |
 | `src/domain` | Entidades, objetos de valor, erros e interfaces |
 | `src/usecase` | Casos de uso |
-| `src/infra` | HTTP, repositórios, gateways e transação |
+| `src/infra` | HTTP, repositórios, consultas de leitura (`queries`), gateways e transação |
 | `src/config/env.py` | Leitura das variáveis de ambiente |
-| `src/main.py` | Raiz de composição da web |
+| `src/main.py` | Raiz de composição da web; a composição de cada feature fica em `src/compose_<feature>.py` |
 | `src/seed.py` | Raiz de composição da seed |
-| `templates` | Páginas Jinja2 |
+| `templates` | Páginas Jinja2: `user` (contas), `event` (vitrine e página do evento), `organizer` (área do organizador) e `organizer/manage` (seções da gestão) |
 | `migrations/versions` | Migrations do Alembic |
 | `conftest.py` | Fixtures dos testes |
 | `tests/e2e` | Fluxos de navegador com Playwright |
