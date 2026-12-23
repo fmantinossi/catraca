@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Gates rapidos (1-2). --no-verify e proibido pela skill.
+exec sh "$(git rev-parse --show-toplevel)/scripts/run-gates.sh" fast

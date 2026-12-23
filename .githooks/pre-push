@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Todos os gates. --no-verify e proibido pela skill.
+exec sh "$(git rev-parse --show-toplevel)/scripts/run-gates.sh" all
