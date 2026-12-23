@@ -23,13 +23,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "implemented",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F02-eventos/eval-report-2026-12-23T15-11-13Z.md",
       "started_at": "2026-12-23T15:02:53Z",
-      "completed_at": null,
-      "updated_at": "2026-12-23T15:08:55Z"
+      "completed_at": "2026-12-23T15:12:23Z",
+      "updated_at": "2026-12-23T15:12:23Z"
     },
     "F03": {
       "name": "Compra e ingressos",
