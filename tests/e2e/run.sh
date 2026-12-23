@@ -26,6 +26,7 @@ run() {
     --user "$(id -u):$(id -g)" \
     --env HOME=/tmp \
     --env NPM_CONFIG_UPDATE_NOTIFIER=false \
+    --env PARTNER_API_KEY \
     --env BASE_URL="${BASE_URL:-http://catraca:8000}" \
     --volume "$PWD/tests/e2e:/e2e/specs:ro" \
     ${E2E_OUTPUT:+--volume "$E2E_OUTPUT:/output"} \

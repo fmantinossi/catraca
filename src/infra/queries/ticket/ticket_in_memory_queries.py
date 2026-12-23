@@ -1,7 +1,8 @@
 from domain._shared.pagination import PageInput, PageOutput
 from domain.event.event_id_vo import EventId
 from domain.ticket.ticket_entity import Ticket
-from domain.ticket.ticket_queries import PurchasedTicketView
+from domain.ticket.ticket_id_vo import TicketId
+from domain.ticket.ticket_queries import PurchasedTicketView, TicketView
 from domain.ticket.ticket_status_vo import OCCUPYING_STATUSES
 from domain.user.user_id_vo import UserId
 from infra.repository.event.event_in_memory_repository import EventInMemoryRepository
@@ -31,6 +32,18 @@ class TicketInMemoryQueries:
             page=page.page,
             page_size=page.page_size,
             total=len(bought),
+        )
+
+    def detail(self, ticket_id: TicketId) -> TicketView | None:
+        ticket = self._tickets.get(ticket_id)
+        if ticket is None:
+            return None
+        return TicketView(
+            id=ticket.id.value,
+            code=ticket.code.value,
+            event_id=ticket.event_id.value,
+            status=ticket.status,
+            checked_in=ticket.checked_in_at is not None,
         )
 
     def _to_view(self, ticket: Ticket) -> PurchasedTicketView:

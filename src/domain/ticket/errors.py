@@ -1,4 +1,4 @@
-from domain._shared.errors import ConflictError, DomainError
+from domain._shared.errors import ConflictError, DomainError, NotFoundError
 
 
 class InvalidTicketCodeError(DomainError):
@@ -17,6 +17,13 @@ class TicketCodeTakenError(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("Não foi possível gerar o código do ingresso. Tente de novo")
+
+
+class TicketNotFoundError(NotFoundError):
+    code = "TICKET_NOT_FOUND"
+
+    def __init__(self) -> None:
+        super().__init__("Ingresso não encontrado")
 
 
 class TicketNotPendingError(ConflictError):

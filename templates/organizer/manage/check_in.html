@@ -1,0 +1,24 @@
+{% from "_form.html" import field %}
+{% set answer = section_message if section_message and section_message.section == "check-in" %}
+<section aria-labelledby="check-in-title">
+  <h2 id="check-in-title">Check-in</h2>
+  {% if answer %}
+  <p id="check-in-answer" role="{{ 'status' if answer.success else 'alert' }}"><strong>{{ answer.text }}</strong></p>
+  {# A pagina veio de um POST: sem isto, recarregar leria o codigo de novo e trocaria
+     "Entrada liberada" por "Ingresso ja utilizado". Assim, recarregar abre a gestao limpa. #}
+  <script>history.replaceState(null, "", "/organizador/eventos/{{ event.id }}")</script>
+  {% elif event.status == "cancelled" %}
+  <p>Evento cancelado</p>
+  {% endif %}
+  {% if event.status != "cancelled" %}
+  {# novalidate: codigo vazio tambem recebe a mensagem de R10. Depois de uma leitura, o foco
+     volta ao campo, que so fica preenchido se o codigo foi recusado. #}
+  <form method="post" action="/organizador/eventos/{{ event.id }}/check-in" novalidate>
+    {{ field("code", "Código do ingresso", none,
+             "" if answer and answer.success else form.get("code", ""),
+             autocomplete="off", autocapitalize="characters", spellcheck="false",
+             autofocus="autofocus" if answer else none) }}
+    <button type="submit">Fazer check-in</button>
+  </form>
+  {% endif %}
+</section>

@@ -12,7 +12,9 @@ def test_health_is_ok_with_the_database_available(client: TestClient) -> None:
 
 def test_health_is_503_without_the_database() -> None:
     unreachable = Config(
-        database_url="postgresql+psycopg://x:x@127.0.0.1:1/x", gateway_delay_scale=1
+        database_url="postgresql+psycopg://x:x@127.0.0.1:1/x",
+        gateway_delay_scale=1,
+        partner_api_key="x",
     )
 
     response = TestClient(build_app(unreachable)).get("/health")

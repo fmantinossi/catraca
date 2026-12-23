@@ -34,6 +34,10 @@ O serviço `worker` (`src/worker.py`) aplica as respostas do gateway simulado. A
 - Final do cartão: `0001` aprova e `0002` recusa em 2 a 4 s; `0003` aprova e `0004` recusa em 31 a 38 s; qualquer outro recusa em 2 a 4 s.
 - `GATEWAY_DELAY_SCALE=0.1 ./scripts/start.sh` encurta a demora das compras seguintes. Só para testes: a avaliação usa o padrão, 1.
 
+## API de parceiros
+
+Endereço, chave e exemplos estão no README. Todo caminho sob `/api/partner` passa por `PartnerApiMiddleware`, que confere `X-Api-Key` antes de ler o corpo, não usa sessão e responde só JSON. `PartnerErrorMiddleware`, em cada rota, traduz os erros de domínio nos códigos do contrato. A chave vem de `PARTNER_API_KEY`; se mudar o padrão, passe o mesmo valor para `tests/e2e/run.sh`.
+
 ## Navegador
 
 Com o produto no ar:
@@ -110,9 +114,10 @@ O esquema já tem tudo o que API, check-in, cancelamento e painel gravam ou leem
 5. **Resposta da ação:**
    - redirecionar para a gestão: `redirect(...)`;
    - recusar: deixe subir um `DomainError` ou `ConflictError`. Com `field`, a mensagem aparece no campo da seção; sem `field`, no topo da página;
-   - reexibir com mensagem de sucesso: `manage_page.handle(replace(req, notice="..."))`.
+   - reexibir com mensagem de sucesso: `manage_page.handle(replace(req, notice="..."))`;
+   - mostrar a mensagem dentro da seção: `section_message`, como em `check_in_ticket_handler.py`.
 
-Os nomes dos campos não podem se repetir entre seções. A edição já usa `name`, `starts_at`, `venue`, `capacity` e `price`.
+Os nomes dos campos não podem se repetir entre seções. A edição já usa `name`, `starts_at`, `venue`, `capacity` e `price`; o check-in, `code`.
 
 Os templates têm os filtros `brl` (centavos em `R$ 1.234,56`) e `date_time` (data em São Paulo).
 

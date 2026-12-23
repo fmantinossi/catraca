@@ -4,6 +4,7 @@ from typing import Protocol
 
 from domain._shared.pagination import PageInput, PageOutput
 from domain.event.event_id_vo import EventId
+from domain.ticket.ticket_id_vo import TicketId
 from domain.ticket.ticket_status_vo import TicketStatus
 from domain.user.user_id_vo import UserId
 
@@ -19,6 +20,15 @@ class PurchasedTicketView:
     event_venue: str
 
 
+@dataclass(frozen=True, slots=True)
+class TicketView:
+    id: str
+    code: str
+    event_id: str
+    status: TicketStatus
+    checked_in: bool
+
+
 class TicketQueries(Protocol):
     def count_occupied(self, event_id: EventId) -> int:
         """Vagas ocupadas (R05). Para decidir uma escrita, chame com o evento ja travado."""
@@ -28,4 +38,8 @@ class TicketQueries(Protocol):
         self, buyer_user_id: UserId, page: PageInput
     ) -> PageOutput[PurchasedTicketView]:
         """Do mais novo para o mais antigo."""
+        ...
+
+    def detail(self, ticket_id: TicketId) -> TicketView | None:
+        """Ingresso de qualquer comprador e canal de venda."""
         ...
