@@ -1,0 +1,76 @@
+# Template de gates para projetos Python que seguem a skill clean-arch.
+# Copie para a raiz do backend e ajuste nome e dependencias de producao.
+
+[project]
+name = "app"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "mypy>=1.10",
+  "ruff>=0.6",
+  "import-linter>=2.1",
+  "vulture>=2.11",
+  "deptry>=0.20",
+  "pytest>=8",
+]
+
+# Gate 1: tipos
+[tool.mypy]
+strict = true
+mypy_path = "src"
+files = ["src"]
+explicit_package_bases = true
+
+# Gate 2: lint
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src"]
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "N", "ANN401", "TID252"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+# Gate 3: camadas
+[tool.importlinter]
+root_packages = ["domain", "usecase", "infra", "config"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Dependencias apontam para dentro: infra -> usecase -> domain"
+type = "layers"
+layers = ["infra", "usecase", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "domain e usecase nao leem config"
+type = "forbidden"
+source_modules = ["domain", "usecase"]
+forbidden_modules = ["config"]
+
+[[tool.importlinter.contracts]]
+name = "domain e usecase sem bibliotecas de I/O"
+type = "forbidden"
+source_modules = ["domain", "usecase"]
+forbidden_modules = [
+  "sqlalchemy", "sqlmodel", "django", "peewee", "tortoise", "psycopg", "psycopg2",
+  "asyncpg", "sqlite3", "redis", "pymongo", "httpx", "requests", "aiohttp",
+  "urllib3", "boto3", "fastapi", "starlette", "flask", "socket", "subprocess",
+]
+
+# Gate 5: codigo morto
+[tool.vulture]
+paths = ["src"]
+min_confidence = 80
+
+# Gate 7: testes ao lado do codigo (x.py -> x_test.py)
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["src"]
+python_files = ["*_test.py"]
+addopts = "--import-mode=importlib"

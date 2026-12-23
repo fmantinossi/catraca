@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+enunciado.md
+
+# Keep .claude skill templates that match lib/
+!.claude/**/lib/
+
+# Worktrees das waves paralelas
+.claude/worktrees/
+.claude/settings.local.json
