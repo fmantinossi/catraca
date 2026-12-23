@@ -1,0 +1,31 @@
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+
+from domain._shared.pagination import PageInput, PageOutput
+from domain.event.event_id_vo import EventId
+from domain.ticket.ticket_status_vo import TicketStatus
+from domain.user.user_id_vo import UserId
+
+
+@dataclass(frozen=True, slots=True)
+class PurchasedTicketView:
+    id: str
+    code: str
+    status: TicketStatus
+    price_paid_cents: int
+    event_name: str
+    event_starts_at: datetime
+    event_venue: str
+
+
+class TicketQueries(Protocol):
+    def count_occupied(self, event_id: EventId) -> int:
+        """Vagas ocupadas (R05). Para decidir uma escrita, chame com o evento ja travado."""
+        ...
+
+    def list_by_buyer(
+        self, buyer_user_id: UserId, page: PageInput
+    ) -> PageOutput[PurchasedTicketView]:
+        """Do mais novo para o mais antigo."""
+        ...

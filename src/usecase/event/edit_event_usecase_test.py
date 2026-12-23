@@ -14,6 +14,7 @@ from domain.user.user_id_vo import UserId
 from infra.persistence.in_memory_unit_of_work import InMemoryUnitOfWork
 from infra.queries.event.event_in_memory_queries import EventInMemoryQueries
 from infra.repository.event.event_in_memory_repository import EventInMemoryRepository
+from infra.repository.ticket.ticket_in_memory_repository import TicketInMemoryRepository
 from usecase.event.create_event_dto import CreateEventInput
 from usecase.event.create_event_usecase import CreateEventUseCase
 from usecase.event.edit_event_dto import EditEventInput
@@ -40,7 +41,8 @@ class Scenario:
         self.owner = UserId.generate().value
         self.stranger = UserId.generate().value
         self._events = EventInMemoryRepository()
-        self._queries = EventInMemoryQueries(self._events)
+        self._tickets = TicketInMemoryRepository()
+        self._queries = EventInMemoryQueries(self._events, self._tickets)
         self._unit_of_work = InMemoryUnitOfWork()
         self.event_id = self.create()
 

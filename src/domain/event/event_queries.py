@@ -18,6 +18,8 @@ class EventView:
     capacity: int
     price_cents: int
     status: EventStatus
+    # R05: lotacao menos pendentes e confirmados; zero em evento cancelado.
+    available_seats: int
 
 
 class EventQueries(Protocol):

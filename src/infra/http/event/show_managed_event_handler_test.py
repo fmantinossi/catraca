@@ -17,6 +17,7 @@ from infra.http.types import HttpRequest
 from infra.http.views import Views
 from infra.queries.event.event_in_memory_queries import EventInMemoryQueries
 from infra.repository.event.event_in_memory_repository import EventInMemoryRepository
+from infra.repository.ticket.ticket_in_memory_repository import TicketInMemoryRepository
 from usecase.event.get_managed_event_usecase import GetManagedEventUseCase
 from usecase.user.get_session_user_dto import SessionUserOutput
 
@@ -45,7 +46,7 @@ def page(tmp_path: Path, event: Event) -> ShowManagedEventHandler:
     (tmp_path / "b.html").write_text("B:{{ section.data.total }};")
     repository = EventInMemoryRepository()
     repository.save(event)
-    get_event = GetManagedEventUseCase(EventInMemoryQueries(repository))
+    get_event = GetManagedEventUseCase(EventInMemoryQueries(repository, TicketInMemoryRepository()))
     return ShowManagedEventHandler(Views(tmp_path), get_event)
 
 
