@@ -11,6 +11,7 @@ from infra.http.event.show_storefront_handler import ShowStorefrontHandler
 from infra.http.manage_section import ManageSection
 from infra.http.route import HttpRoute
 from infra.queries.event.event_sqlalchemy_queries import EventSqlAlchemyQueries
+from infra.queries.ticket.ticket_sqlalchemy_queries import TicketSqlAlchemyQueries
 from infra.repository.event.event_sqlalchemy_repository import EventSqlAlchemyRepository
 from usecase.event.create_event_usecase import CreateEventUseCase
 from usecase.event.edit_event_usecase import EditEventUseCase
@@ -29,6 +30,7 @@ def compose_manage_page(shared: Shared) -> ShowManagedEventHandler:
 def compose_event(shared: Shared, manage_page: ShowManagedEventHandler) -> list[HttpRoute]:
     events = EventSqlAlchemyRepository(shared.engine)
     queries = EventSqlAlchemyQueries(shared.engine)
+    ticket_queries = TicketSqlAlchemyQueries(shared.engine)
     manage_page.add_section(ManageSection("organizer/manage/publish.html"))
     manage_page.add_section(ManageSection("organizer/manage/edit.html"))
     return event_routes(
@@ -42,7 +44,9 @@ def compose_event(shared: Shared, manage_page: ShowManagedEventHandler) -> list[
         show_new_event_form=ShowNewEventFormHandler(shared.views),
         create_event=CreateEventHandler(CreateEventUseCase(events, shared.clock)),
         show_managed_event=manage_page,
-        edit_event=EditEventHandler(EditEventUseCase(shared.unit_of_work, events, shared.clock)),
+        edit_event=EditEventHandler(
+            EditEventUseCase(shared.unit_of_work, events, ticket_queries, shared.clock)
+        ),
         publish_event=PublishEventHandler(
             PublishEventUseCase(shared.unit_of_work, events, shared.clock)
         ),

@@ -3,10 +3,13 @@ from typing import Self
 
 from domain.event.capacity_vo import Capacity
 from domain.event.errors import (
+    CapacityBelowOccupiedError,
     EventAlreadyPublishedError,
     EventCancelledError,
+    EventNotAvailableError,
     InvalidEventNameError,
     InvalidVenueError,
+    SoldOutError,
     StartsAtInPastError,
 )
 from domain.event.event_id_vo import EventId
@@ -94,18 +97,30 @@ class Event:
         )
 
     def edit(
-        self, *, name: str, starts_at: str, venue: str, capacity: str, price: str, now: datetime
+        self,
+        *,
+        name: str,
+        starts_at: str,
+        venue: str,
+        capacity: str,
+        price: str,
+        occupied_seats: int,
+        now: datetime,
     ) -> None:
-        """Muda tudo ou nada: a atribuicao so ocorre depois de validar todos os valores."""
+        """Muda tudo ou nada: a atribuicao so ocorre depois de validar todos os valores.
+
+        `occupied_seats` precisa ter sido contado com o evento travado.
+        """
         self._ensure_not_cancelled()
-        validated = (
-            _valid_name(name),
-            _future_start(starts_at, now),
-            _valid_venue(venue),
-            Capacity.create(capacity),
-            Price.create(price),
-        )
-        self._name, self._starts_at, self._venue, self._capacity, self._price = validated
+        new_name = _valid_name(name)
+        new_start = _future_start(starts_at, now)
+        new_venue = _valid_venue(venue)
+        new_capacity = Capacity.create(capacity)
+        new_price = Price.create(price)
+        if new_capacity.value < occupied_seats:
+            raise CapacityBelowOccupiedError
+        self._name, self._starts_at, self._venue = new_name, new_start, new_venue
+        self._capacity, self._price = new_capacity, new_price
 
     def publish(self, now: datetime) -> None:
         self._ensure_not_cancelled()
@@ -113,6 +128,13 @@ class Event:
             raise EventAlreadyPublishedError
         _ensure_future(self._starts_at, now)
         self._status = EventStatus.PUBLISHED
+
+    def ensure_can_sell(self, occupied_seats: int) -> None:
+        """`occupied_seats` precisa ter sido contado com o evento travado."""
+        if self._status is not EventStatus.PUBLISHED:
+            raise EventNotAvailableError
+        if occupied_seats >= self._capacity.value:
+            raise SoldOutError
 
     def is_owned_by(self, user_id: UserId) -> bool:
         return self._organizer_id == user_id

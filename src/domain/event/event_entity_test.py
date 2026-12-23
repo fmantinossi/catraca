@@ -5,12 +5,15 @@ import pytest
 
 from domain._shared.errors import DomainError
 from domain.event.errors import (
+    CapacityBelowOccupiedError,
     EventAlreadyPublishedError,
     EventCancelledError,
+    EventNotAvailableError,
     InvalidCapacityError,
     InvalidEventNameError,
     InvalidPriceError,
     InvalidVenueError,
+    SoldOutError,
     StartsAtInPastError,
 )
 from domain.event.event_entity import Event
@@ -55,9 +58,9 @@ def _create(**changes: Unpack[Fields]) -> Event:
     return Event.create(organizer_id=UserId.generate(), now=NOW, **fields)
 
 
-def _edit(event: Event, **changes: Unpack[Fields]) -> None:
+def _edit(event: Event, occupied_seats: int = 0, **changes: Unpack[Fields]) -> None:
     fields: Fields = {**VALID, **changes}
-    event.edit(now=NOW, **fields)
+    event.edit(now=NOW, occupied_seats=occupied_seats, **fields)
 
 
 def _in_status(status: EventStatus, starts_at: datetime = LATER) -> Event:
@@ -135,3 +138,32 @@ def test_cancelled_event_refuses_everything_even_with_invalid_values() -> None:
         _edit(event, capacity="0")
     with pytest.raises(EventCancelledError):
         event.publish(NOW)
+
+
+def test_capacity_goes_down_only_to_the_occupied_seats() -> None:
+    event = _in_status(EventStatus.PUBLISHED)
+    before = _values(event)
+
+    with pytest.raises(CapacityBelowOccupiedError) as refused:
+        _edit(event, occupied_seats=2, capacity="1")
+    assert refused.value.message == "A lotação não pode ficar menor que as vagas ocupadas"
+    assert _values(event) == before
+
+    _edit(event, occupied_seats=2, capacity="2")
+    _edit(event, occupied_seats=2, capacity="3")
+    assert event.capacity.value == 3
+
+
+def test_only_a_published_event_with_a_free_seat_sells() -> None:
+    published = _in_status(EventStatus.PUBLISHED)
+    published.ensure_can_sell(occupied_seats=1)
+
+    with pytest.raises(SoldOutError, match="Ingressos esgotados"):
+        published.ensure_can_sell(occupied_seats=2)
+    for status in (EventStatus.DRAFT, EventStatus.CANCELLED):
+        with pytest.raises(EventNotAvailableError):
+            _in_status(status).ensure_can_sell(occupied_seats=2)
+
+
+def test_event_whose_start_has_passed_is_still_on_sale() -> None:
+    _in_status(EventStatus.PUBLISHED, starts_at=NOW).ensure_can_sell(occupied_seats=0)
