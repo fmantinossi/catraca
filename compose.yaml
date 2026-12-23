@@ -28,6 +28,10 @@ services:
     # Em todas as interfaces: containers no Linux chegam ao host pela rede do Docker, e
     # "localhost" pode resolver para IPv6.
     ports: ["${CATRACA_PORT:-8080}:8000"]
+    networks:
+      default:
+        # Endereco usado por tests/e2e. "web" nao serve: e um TLD em que o Chromium exige HTTPS.
+        aliases: [catraca]
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 2s
