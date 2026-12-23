@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination %}
+{% set status_labels = {
+  "pending": "pendente",
+  "confirmed": "confirmado",
+  "declined": "recusado",
+  "cancelled": "cancelado",
+  "refunded": "estornado",
+} %}
+{% block title %}Meus ingressos{% endblock %}
+{% block content %}
+<h1>Meus ingressos</h1>
+{% for ticket in tickets.items %}
+<article>
+  <h2>{{ ticket.event_name }}</h2>
+  <p>{{ ticket.event_starts_at | date_time }}, {{ ticket.event_venue }}</p>
+  <dl>
+    <dt>Status</dt><dd>{{ status_labels[ticket.status] }}</dd>
+    <dt>Código</dt><dd>{{ ticket.code }}</dd>
+    <dt>Valor pago</dt><dd>{{ ticket.price_paid_cents | brl }}</dd>
+  </dl>
+</article>
+{% else %}
+<p>Você ainda não comprou ingressos.</p>
+{% endfor %}
+{{ pagination(tickets) }}
+{% endblock %}

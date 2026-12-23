@@ -41,6 +41,16 @@ class InvalidCapacityError(DomainError):
         super().__init__("A lotação precisa ser um número inteiro entre 1 e 1000000")
 
 
+class CapacityBelowOccupiedError(ConflictError):
+    """R03: os dados sao validos, mas ja ha mais ingressos do que a nova lotacao."""
+
+    code = "CAPACITY_BELOW_OCCUPIED"
+    field = "capacity"
+
+    def __init__(self) -> None:
+        super().__init__("A lotação não pode ficar menor que as vagas ocupadas")
+
+
 class InvalidPriceError(DomainError):
     code = "INVALID_PRICE"
     field = "price"
@@ -58,6 +68,22 @@ class EventNotFoundError(NotFoundError):
 
     def __init__(self) -> None:
         super().__init__("Evento não encontrado")
+
+
+class EventNotAvailableError(NotFoundError):
+    """Evento que nao esta a venda: inexistente, rascunho, cancelado ou ja iniciado (R02)."""
+
+    code = "EVENT_NOT_AVAILABLE"
+
+    def __init__(self) -> None:
+        super().__init__("Evento não disponível")
+
+
+class SoldOutError(ConflictError):
+    code = "SOLD_OUT"
+
+    def __init__(self) -> None:
+        super().__init__("Ingressos esgotados")
 
 
 class EventAlreadyPublishedError(ConflictError):

@@ -8,6 +8,11 @@
   <h2><a href="/eventos/{{ event.id }}">{{ event.name }}</a></h2>
   <p>{{ event.starts_at | date_time }}, {{ event.venue }}</p>
   <p>{{ event.price_cents | brl }}</p>
+  {% if event.available_seats == 0 %}
+  <p><strong>Ingressos esgotados</strong></p>
+  {% else %}
+  <p>Vagas disponíveis: {{ event.available_seats }}</p>
+  {% endif %}
 </article>
 {% else %}
 <p>Nenhum evento à venda no momento.</p>

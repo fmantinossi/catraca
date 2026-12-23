@@ -1,8 +1,21 @@
 # Produto. Suba com ./scripts/start.sh, que define o nome do projeto e a porta.
 # Todos os valores sao de desenvolvimento: nenhum .env e necessario.
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME:-catraca}-app
+  init: true
+  depends_on:
+    db:
+      condition: service_healthy
+  environment:
+    DATABASE_URL: postgresql+psycopg://catraca:catraca@db:5432/catraca
+    # Multiplica a demora do gateway simulado. So testes usam valor diferente de 1.
+    GATEWAY_DELAY_SCALE: ${GATEWAY_DELAY_SCALE:-1}
+
 services:
   db:
     image: postgres:16.16-alpine
+    # Web (ate 40, ver src/infra/persistence/database.py), worker, migrations, seed e sobra.
+    command: [postgres, -c, max_connections=100]
     environment:
       POSTGRES_USER: catraca
       POSTGRES_PASSWORD: catraca
@@ -16,15 +29,10 @@ services:
       retries: 60
 
   web:
+    <<: *app
     build:
       context: .
       target: app
-    init: true
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql+psycopg://catraca:catraca@db:5432/catraca
     # So na maquina local: as credenciais da seed sao publicas. tests/e2e usa a rede do Compose.
     ports: ["127.0.0.1:${CATRACA_PORT:-8080}:8000"]
     networks:
@@ -33,6 +41,20 @@ services:
         aliases: [catraca]
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Aplica as respostas do gateway. Um so processo: usa uma conexao com o banco por vez.
+  worker:
+    <<: *app
+    # A imagem e a que o servico web constroi.
+    pull_policy: never
+    command: [python, src/worker.py]
+    restart: on-failure
+    healthcheck:
+      # O worker toca o arquivo a cada volta do laco; parado ha mais de 12 s, nao esta saudavel.
+      test: [CMD-SHELL, "find /tmp/worker-heartbeat -mmin -0.2 | grep -q ."]
       interval: 2s
       timeout: 5s
       retries: 30

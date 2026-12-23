@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_form.html" import field, general_error %}
 {% block title %}{{ event.name }}{% endblock %}
 {% block content %}
 <h1>{{ event.name }}</h1>
@@ -6,5 +7,26 @@
   <dt>Início</dt><dd>{{ event.starts_at | date_time }}</dd>
   <dt>Local</dt><dd>{{ event.venue }}</dd>
   <dt>Preço</dt><dd>{{ event.price_cents | brl }}</dd>
+  <dt>Vagas disponíveis</dt><dd>{{ event.available_seats }}</dd>
 </dl>
+{% if event.available_seats == 0 %}
+<p><strong>Ingressos esgotados</strong></p>
+{% else %}
+<section aria-labelledby="purchase-title">
+  <h2 id="purchase-title">Comprar ingresso</h2>
+  {{ general_error(form_error) }}
+  {% if not user %}
+  <p><a href="/entrar">Entre na sua conta</a> para comprar.</p>
+  {% elif user.role == "participant" %}
+  <form method="post" action="/eventos/{{ event.id }}/comprar" novalidate>
+    {# O numero digitado nunca volta para a pagina. #}
+    {{ field("card_number", "Número do cartão (16 dígitos)", form_error,
+             inputmode="numeric", autocomplete="cc-number") }}
+    <button type="submit">Comprar</button>
+  </form>
+  {% else %}
+  <p>Só contas de participante compram ingressos.</p>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

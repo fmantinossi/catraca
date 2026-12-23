@@ -18,6 +18,8 @@ class EventView:
     capacity: int
     price_cents: int
     status: EventStatus
+    # R05: lotacao menos pendentes e confirmados; zero em evento cancelado.
+    available_seats: int
 
 
 class EventQueries(Protocol):
@@ -25,12 +27,12 @@ class EventQueries(Protocol):
         """Do mais novo para o mais antigo, em qualquer estado."""
         ...
 
-    def list_published(self, page: PageInput) -> PageOutput[EventView]:
-        """Por data de inicio."""
+    def list_on_sale(self, now: datetime, page: PageInput) -> PageOutput[EventView]:
+        """Os eventos a venda em `now` (Event.is_on_sale), por data de inicio."""
         ...
 
     def detail_for_organizer(
         self, event_id: EventId, organizer_id: UserId
     ) -> EventView | None: ...
 
-    def published_detail(self, event_id: EventId) -> EventView | None: ...
+    def on_sale_detail(self, event_id: EventId, now: datetime) -> EventView | None: ...

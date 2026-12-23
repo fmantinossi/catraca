@@ -39,13 +39,13 @@
         "F01",
         "F02"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "completed_at": null,
-      "updated_at": "2026-12-23T14:37:03Z"
+      "report_path": "docs/F03-compra-e-ingressos/eval-report-2026-12-23T15-33-23Z.md",
+      "started_at": "2026-12-23T15:16:43Z",
+      "completed_at": "2026-12-23T15:42:18Z",
+      "updated_at": "2026-12-23T15:42:18Z"
     },
     "F04": {
       "name": "API de parceiros",

@@ -18,6 +18,7 @@ _TEMPLATES = Path(__file__).parent.parent / "templates"
 
 @dataclass(frozen=True, slots=True)
 class Shared:
+    config: Config
     engine: Engine
     unit_of_work: UnitOfWork
     clock: Callable[[], datetime]
@@ -27,6 +28,7 @@ class Shared:
 def build_shared(config: Config) -> Shared:
     engine = build_engine(config.database_url)
     return Shared(
+        config=config,
         engine=engine,
         unit_of_work=SqlAlchemyUnitOfWork(engine),
         clock=lambda: datetime.now(UTC),
