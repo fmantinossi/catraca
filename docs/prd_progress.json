@@ -71,13 +71,13 @@
         "F02",
         "F03"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "completed_at": null,
-      "updated_at": "2026-12-23T14:37:03Z"
+      "report_path": "docs/F05-check-in/eval-report-2026-12-23T15-59-21Z.md",
+      "started_at": "2026-12-23T15:45:10Z",
+      "completed_at": "2026-12-23T16:06:18Z",
+      "updated_at": "2026-12-23T16:06:18Z"
     },
     "F06": {
       "name": "Cancelamento",
