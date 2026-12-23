@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from compose_cancel import compose_cancel
 from compose_check_in import compose_check_in
+from compose_dashboard import compose_dashboard
 from compose_event import compose_event, compose_manage_page
 from compose_health import compose_health
 from compose_partner import compose_partner, compose_partner_api
@@ -19,6 +20,7 @@ def build_app(config: Config) -> FastAPI:
     shared = build_shared(config)
     # Features com secao na gestao recebem manage_page; a ordem abaixo e a ordem das secoes.
     manage_page = compose_manage_page(shared)
+    compose_dashboard(shared, manage_page)
     routes = [
         *compose_health(shared),
         *compose_user(shared),

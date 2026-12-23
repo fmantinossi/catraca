@@ -1,0 +1,12 @@
+{# Em qualquer estado do evento. Os rotulos sao os de R12. #}
+<section aria-labelledby="dashboard-title">
+  <h2 id="dashboard-title">Painel</h2>
+  <dl>
+    <dt>Confirmados</dt><dd>{{ section.data.confirmed }}</dd>
+    <dt>Pendentes</dt><dd>{{ section.data.pending }}</dd>
+    <dt>Check-ins</dt><dd>{{ section.data.checked_in }}</dd>
+    <dt>Vagas disponíveis</dt><dd>{{ section.data.available_seats }}</dd>
+    <dt>Receita</dt><dd>{{ section.data.revenue_cents | brl }}</dd>
+    <dt>Estornados</dt><dd>{{ section.data.refunded }}</dd>
+  </dl>
+</section>
