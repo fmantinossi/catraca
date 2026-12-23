@@ -1,0 +1,10 @@
+{% from "organizer/_event.html" import event_fields %}
+{% if event.status != "cancelled" %}
+<section aria-labelledby="edit-title">
+  <h2 id="edit-title">Editar</h2>
+  <form method="post" action="/organizador/eventos/{{ event.id }}/editar" novalidate>
+    {{ event_fields(form, form_error, event) }}
+    <button type="submit">Salvar</button>
+  </form>
+</section>
+{% endif %}

@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from domain._shared.errors import AppError
+from domain._shared.errors import AppError, UnauthenticatedError
 from usecase.user.get_session_user_dto import SessionUserOutput
 
 
@@ -22,6 +22,15 @@ class HttpRequest:
     user: SessionUserOutput | None = None
     # Preenchido pelo FormErrorMiddleware ao reexibir a pagina do formulario.
     form_error: AppError | None = None
+    # Mensagem de sucesso, preenchida por um POST que reexibe a pagina em vez de redirecionar.
+    notice: str | None = None
+
+    @property
+    def actor_id(self) -> str:
+        """Id de quem fez a requisicao, para rotas que exigem sessao."""
+        if self.user is None:
+            raise UnauthenticatedError
+        return self.user.id
 
 
 @dataclass(frozen=True, slots=True)

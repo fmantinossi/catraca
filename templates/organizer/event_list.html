@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination %}
+{% from "organizer/_event.html" import status_label %}
+{% block title %}Área do organizador{% endblock %}
+{% block content %}
+<h1>Área do organizador</h1>
+<p><a href="/organizador/eventos/novo">Novo evento</a></p>
+<h2>Meus eventos</h2>
+{% if events.items %}
+<ul>
+  {% for event in events.items %}
+  <li>
+    <a href="/organizador/eventos/{{ event.id }}">{{ event.name }}</a>:
+    {{ event.starts_at | date_time }}, {{ status_label(event.status) }}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Você ainda não tem eventos.</p>
+{% endif %}
+{{ pagination(events) }}
+{% endblock %}

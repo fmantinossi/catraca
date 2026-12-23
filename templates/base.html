@@ -6,12 +6,15 @@
   <title>{% block title %}{% endblock %} | Catraca</title>
   <link rel="icon" href="data:,">
   <style>
-    body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 50rem; margin: 0 auto; padding: 1rem; }
+    body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 50rem; margin: 0 auto; padding: 1rem; overflow-wrap: anywhere; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #ccc; padding-bottom: 1rem; }
     header nav, header form { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
     label { display: block; font-weight: 600; }
     input { font: inherit; padding: .4rem; width: 100%; max-width: 24rem; box-sizing: border-box; }
     button { font: inherit; padding: .4rem 1rem; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
     [role="alert"] { color: #a40000; margin: .25rem 0; }
   </style>
 </head>

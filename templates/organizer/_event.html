@@ -1,0 +1,19 @@
+{% macro status_label(status) %}
+{{- {"draft": "Rascunho", "published": "Publicado", "cancelled": "Cancelado"}[status] -}}
+{% endmacro %}
+
+{# Campos de criar e editar. O que foi digitado vale sobre o que esta gravado em `event`.
+   type="text" em lotacao e preco: um input numerico descartaria o valor invalido digitado. #}
+{% macro event_fields(form, form_error, event=none) %}
+{% from "_form.html" import field %}
+{{ field("name", "Nome", form_error, form.get("name", event.name if event else "")) }}
+{{ field("starts_at", "Início (horário de São Paulo)", form_error,
+         form.get("starts_at", event.starts_at | date_time_input if event else ""),
+         type="datetime-local") }}
+{{ field("venue", "Local", form_error, form.get("venue", event.venue if event else "")) }}
+{{ field("capacity", "Lotação", form_error, form.get("capacity", event.capacity if event else ""),
+         inputmode="numeric") }}
+{{ field("price", "Preço (R$)", form_error,
+         form.get("price", event.price_cents | price_input if event else ""),
+         inputmode="decimal") }}
+{% endmacro %}

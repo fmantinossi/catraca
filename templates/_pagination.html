@@ -1,0 +1,12 @@
+{% macro pagination(page) %}
+{% if page.page > 1 or page.has_next %}
+<nav aria-label="Paginação">
+  {% if page.page > 1 %}
+  <a href="?page={{ page.page - 1 }}">Página anterior</a>
+  {% endif %}
+  {% if page.has_next %}
+  <a href="?page={{ page.page + 1 }}">Próxima página</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

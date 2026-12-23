@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_form.html" import general_error %}
+{% from "organizer/_event.html" import event_fields %}
+{% block title %}Novo evento{% endblock %}
+{% block content %}
+<h1>Novo evento</h1>
+{{ general_error(form_error) }}
+<form method="post" action="/organizador/eventos" novalidate>
+  {{ event_fields(form, form_error) }}
+  <button type="submit">Criar rascunho</button>
+</form>
+{% endblock %}
