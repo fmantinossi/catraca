@@ -11,6 +11,10 @@
 </dl>
 {% if event.available_seats == 0 %}
 <p><strong>Ingressos esgotados</strong></p>
+{# O cartao e conferido antes da vaga: o erro dele aparece mesmo sem o formulario. #}
+{% if form_error and form_error.field == "card_number" %}
+<p role="alert">{{ form_error.message }}</p>
+{% endif %}
 {% else %}
 <section aria-labelledby="purchase-title">
   <h2 id="purchase-title">Comprar ingresso</h2>

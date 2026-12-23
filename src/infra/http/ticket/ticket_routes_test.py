@@ -134,6 +134,22 @@ def test_sold_out_event_has_no_form_and_refuses_direct_requests(
     assert len(_tickets(database)) == 1
 
 
+def test_invalid_card_is_reported_even_when_sold_out(
+    client: TestClient, database: Engine, publish_event: Callable[[int], Event]
+) -> None:
+    event = publish_event(1)
+    _register(client, "Ana")
+    _buy(client, event)
+
+    response = _buy(client, event, "123")
+
+    assert response.status_code == 422
+    assert '<p role="alert">O cartão precisa ter 16 dígitos</p>' in response.text
+    assert response.text.count("Ingressos esgotados") == 1
+    assert "O cartão" not in _page(client, event)
+    assert len(_tickets(database)) == 1
+
+
 def test_only_participants_buy(
     client: TestClient, database: Engine, publish_event: Callable[[int], Event]
 ) -> None:

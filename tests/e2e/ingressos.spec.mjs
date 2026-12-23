@@ -114,6 +114,16 @@ test('cartão inválido é recusado na própria página', async ({ page, browser
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByLabel('Número do cartão')).toHaveValue('');
   await expect(fact(page, 'Vagas disponíveis')).toHaveText('1');
+
+  // Outra pessoa compra a última vaga com o formulário aberto nesta página.
+  const other = await (await browser.newContext()).newPage();
+  await register(other);
+  await buy(other, manageUrl, '4000000000000003');
+  await expect(other).toHaveURL(/\/meus-ingressos$/);
+  await page.getByLabel('Número do cartão').fill('123');
+  await page.getByRole('button', { name: 'Comprar' }).click();
+  await expect(page.getByText('O cartão precisa ter 16 dígitos')).toBeVisible();
+  await expect(page.getByText('Ingressos esgotados')).toBeVisible();
 });
 
 test('visitante é levado ao login', async ({ page, browser }) => {

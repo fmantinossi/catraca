@@ -83,6 +83,20 @@ def test_dashboard_is_the_first_section_in_every_state(
     assert _dashboard(seeded, manage) == ["0", "0", "0", "0", "R$ 0,00", "1"]
 
 
+def test_check_in_comes_right_after_the_dashboard(seeded: TestClient, database: Engine) -> None:
+    _login(seeded, A)
+    manage = _create(seeded)
+
+    def titles() -> list[str]:
+        return [re.findall(r"<h2.*?>(.*?)</h2>", part)[0] for part in _sections(seeded, manage)]
+
+    assert titles() == ["Painel", "Check-in", "Publicar", "Editar"]
+    seeded.post(f"{manage}/publicar")
+    assert titles() == ["Painel", "Check-in", "Editar", "Cancelar"]
+    seeded.post(f"{manage}/cancelar")
+    assert titles() == ["Painel", "Check-in", "Cancelamento"]
+
+
 @pytest.mark.parametrize(("email", "status"), [(B, 404), (PARTICIPANT, 403), (None, 303)])
 def test_only_the_owner_sees_the_dashboard(
     seeded: TestClient, email: str | None, status: int

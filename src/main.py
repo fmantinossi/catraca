@@ -24,9 +24,9 @@ def build_app(config: Config) -> FastAPI:
     routes = [
         *compose_health(shared),
         *compose_user(shared),
+        *compose_check_in(shared, manage_page),
         *compose_event(shared, manage_page),
         *compose_ticket(shared),
-        *compose_check_in(shared, manage_page),
         *compose_cancel(shared, manage_page),
         *compose_partner(shared),
     ]

@@ -110,3 +110,84 @@ test('ingresso recusado, de outro evento ou inexistente não entra', async ({ pa
   await page.goto(other.url);
   await checkIn(page, foreign, ADMITTED);
 });
+
+test('envio duplo libera a entrada uma vez só, e voltar permite enviar de novo', async ({
+  page,
+  browser,
+}) => {
+  const buyer = await newPage(browser);
+  await register(buyer);
+  await login(page);
+  const code = section(page).getByLabel('Código do ingresso');
+  const button = section(page).getByRole('button', { name: 'Fazer check-in' });
+  let sent;
+  let responseDelay;
+  await page.route('**/check-in', async (route) => {
+    const response = await route.fetch();
+    sent += 1;
+    await new Promise((resolve) => setTimeout(resolve, responseDelay));
+    await route.fulfill({ response }).catch(() => {}); // Outro envio substituiu este.
+  });
+
+  for (const [key, delay] of [
+    ['clique', 700], // O segundo envio ocorre com o servidor já decidido e a resposta a caminho.
+    ['Enter', 700],
+    ['Enter', 0], // O segundo envio cai na página da resposta, com o campo vazio em foco.
+  ]) {
+    const event = await publish(page);
+    const bought = await buy(buyer, event, '4000000000000001');
+    await expectStatusSoon(buyer, event, 'confirmado');
+    await code.fill(bought);
+    await button.scrollIntoViewIfNeeded();
+    const { x, y } = await button.boundingBox();
+    // Teclado e mouse diretos: ações de locator esperariam a navegação terminar.
+    const submit = () =>
+      key === 'Enter' ? page.keyboard.press('Enter') : page.mouse.click(x + 5, y + 5);
+    [sent, responseDelay] = [0, delay];
+
+    await submit();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(sent).toBe(1);
+    await submit();
+
+    await expect(page.locator('#check-in-answer')).toHaveText(ADMITTED);
+    await page.waitForTimeout(500);
+    await expect(page.locator('#check-in-answer')).toHaveText(ADMITTED);
+    expect(sent).toBe(1);
+  }
+
+  await checkIn(page, '', INVALID);
+  await page.goBack();
+  await checkIn(page, 'ZZZZZZZZ', INVALID);
+});
+
+test('página restaurada pelo navegador volta a enviar', async ({ page }) => {
+  await login(page);
+  await publish(page);
+  const button = section(page).getByRole('button', { name: 'Fazer check-in' });
+  let sent = 0;
+  // 204: o envio ocorre e o navegador continua na mesma página.
+  await page.route('**/check-in', (route) => {
+    sent += 1;
+    return route.fulfill({ status: 204 });
+  });
+
+  await button.click();
+  await button.click();
+  await expect.poll(() => sent).toBe(1);
+  // O Chromium do Playwright não guarda páginas em memória: o evento é o que ele emitiria.
+  await page.evaluate(() =>
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  );
+  await button.click();
+  await expect.poll(() => sent).toBe(2);
+});
+
+test('sem JavaScript o check-in funciona', async ({ browser }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  await login(page);
+  await publish(page);
+
+  await checkIn(page, 'ZZZZZZZZ', INVALID);
+  await checkIn(page, 'YYYYYYYY', INVALID);
+});

@@ -20,5 +20,24 @@
              autofocus="autofocus" if answer else none) }}
     <button type="submit">Fazer check-in</button>
   </form>
+  {# Clique duplo ou Enter duplo do leitor. Com o primeiro envio em curso, o segundo trocaria
+     "Entrada liberada" por "Ingresso ja utilizado"; se a resposta ja chegou, enviaria o campo
+     vazio. So o primeiro vale. `performance.now()` conta desde o envio que abriu esta pagina.
+     Ao voltar no historico, o navegador pode restaurar a pagina (persisted) com `sent` ligado. #}
+  <script>
+    {
+      const form = document.currentScript.previousElementSibling;
+      const admitted = {{ "true" if answer and answer.success else "false" }};
+      let sent = false;
+      form.addEventListener("submit", (event) => {
+        const echo = admitted && !form.elements.code.value && performance.now() < 500;
+        if (sent || echo) event.preventDefault();
+        else sent = true;
+      });
+      addEventListener("pageshow", (event) => {
+        if (event.persisted) sent = false;
+      });
+    }
+  </script>
   {% endif %}
 </section>
