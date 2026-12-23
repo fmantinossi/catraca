@@ -20,6 +20,7 @@ from infra.persistence.ticket_tables import tickets
 from infra.queries.event.event_sqlalchemy_queries import EventSqlAlchemyQueries
 from infra.queries.ticket.ticket_sqlalchemy_queries import TicketSqlAlchemyQueries
 from infra.repository.event.event_sqlalchemy_repository import EventSqlAlchemyRepository
+from infra.repository.ticket.ticket_in_memory_repository import TicketInMemoryRepository
 from infra.repository.ticket.ticket_sqlalchemy_repository import TicketSqlAlchemyRepository
 from infra.repository.user.user_sqlalchemy_repository import UserSqlAlchemyRepository
 
@@ -167,6 +168,38 @@ def test_locked_reads_find_the_ticket_and_hold_it(rows: Rows, database: Engine) 
     # Codigo de outro evento e codigo inexistente.
     assert rows.tickets.find_by_code_for_update(other_event.id, ticket.code) is None
     assert rows.tickets.find_by_code_for_update(rows.event.id, TicketCode.generate()) is None
+
+
+def test_cancelling_the_event_applies_the_transitions_of_the_ticket(rows: Rows) -> None:
+    fake = TicketInMemoryRepository()
+    by_status = {status: rows.ticket(status=status) for status in TicketStatus}
+    checked_in = rows.ticket(status=TicketStatus.CONFIRMED)
+    checked_in.check_in(NOW)
+    rows.tickets.save(checked_in)
+    elsewhere = rows.ticket(rows.new_event("Outro"))
+    everyone = [*by_status.values(), checked_in, elsewhere]
+    for ticket in everyone:
+        fake.save(ticket)
+
+    rows.tickets.cancel_all_of_event(rows.event.id)
+    fake.cancel_all_of_event(rows.event.id)
+
+    def saved(ticket: Ticket) -> tuple[TicketStatus, datetime | None]:
+        found = rows.tickets.find_by_id(ticket.id)
+        assert found is not None
+        return found.status, found.checked_in_at
+
+    # O fake usa Ticket.cancel e Ticket.refund; o SQL precisa dar o mesmo resultado.
+    assert [saved(t) for t in everyone] == [(t.status, t.checked_in_at) for t in everyone]
+    assert {before: ticket.status for before, ticket in by_status.items()} == {
+        TicketStatus.PENDING: TicketStatus.CANCELLED,
+        TicketStatus.CONFIRMED: TicketStatus.REFUNDED,
+        TicketStatus.DECLINED: TicketStatus.DECLINED,
+        TicketStatus.CANCELLED: TicketStatus.CANCELLED,
+        TicketStatus.REFUNDED: TicketStatus.REFUNDED,
+    }
+    assert saved(checked_in) == (TicketStatus.REFUNDED, NOW)
+    assert saved(elsewhere) == (TicketStatus.PENDING, None)
 
 
 @pytest.mark.parametrize(
