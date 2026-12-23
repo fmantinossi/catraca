@@ -2,7 +2,8 @@ from sqlalchemy import Engine, RowMapping, func, select
 
 from domain._shared.pagination import PageInput, PageOutput
 from domain.event.event_id_vo import EventId
-from domain.ticket.ticket_queries import PurchasedTicketView
+from domain.ticket.ticket_id_vo import TicketId
+from domain.ticket.ticket_queries import PurchasedTicketView, TicketView
 from domain.ticket.ticket_status_vo import TicketStatus
 from domain.user.user_id_vo import UserId
 from infra.persistence.event_tables import events
@@ -51,6 +52,20 @@ class TicketSqlAlchemyQueries:
                 page_size=page.page_size,
                 total=connection.execute(count).scalar_one(),
             )
+
+    def detail(self, ticket_id: TicketId) -> TicketView | None:
+        statement = select(tickets).where(tickets.c.id == ticket_id.value)
+        with current_connection(self._engine) as connection:
+            row = connection.execute(statement).mappings().one_or_none()
+        if row is None:
+            return None
+        return TicketView(
+            id=row["id"],
+            code=row["code"],
+            event_id=row["event_id"],
+            status=TicketStatus.create(row["status"]),
+            checked_in=row["checked_in_at"] is not None,
+        )
 
 
 def _to_view(row: RowMapping) -> PurchasedTicketView:

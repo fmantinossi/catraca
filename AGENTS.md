@@ -34,6 +34,10 @@ O serviço `worker` (`src/worker.py`) aplica as respostas do gateway simulado. A
 - Final do cartão: `0001` aprova e `0002` recusa em 2 a 4 s; `0003` aprova e `0004` recusa em 31 a 38 s; qualquer outro recusa em 2 a 4 s.
 - `GATEWAY_DELAY_SCALE=0.1 ./scripts/start.sh` encurta a demora das compras seguintes. Só para testes: a avaliação usa o padrão, 1.
 
+## API de parceiros
+
+Endereço, chave e exemplos estão no README. Todo caminho sob `/api/partner` passa por `PartnerApiMiddleware`, que confere `X-Api-Key` antes de ler o corpo, não usa sessão e responde só JSON. `PartnerErrorMiddleware`, em cada rota, traduz os erros de domínio nos códigos do contrato. A chave vem de `PARTNER_API_KEY`; se mudar o padrão, passe o mesmo valor para `tests/e2e/run.sh`.
+
 ## Navegador
 
 Com o produto no ar:
