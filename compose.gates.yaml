@@ -21,6 +21,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+psycopg://catraca:catraca@db:5432/catraca
+      GATEWAY_DELAY_SCALE: "1"
       IN_GATES_CONTAINER: "1"
       HOME: /tmp
       MYPY_CACHE_DIR: /tmp/mypy
