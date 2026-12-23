@@ -6,7 +6,7 @@ Venda de ingressos para eventos pequenos. Python 3.12, FastAPI, Jinja2, SQLAlche
 
 | Comando | Efeito |
 |---|---|
-| `./scripts/start.sh` | Constrói, sobe, migra e executa a seed. Termina quando o produto responde e imprime o endereço. Pode ser repetido. |
+| `./scripts/start.sh` | Constrói, sobe, migra e executa a seed. Termina quando a web responde e o worker está saudável, e imprime o endereço. Pode ser repetido. |
 | `./scripts/stop.sh` | Remove containers e rede e mantém os dados. Com `--clean`, apaga também o banco. |
 | `./scripts/run-gates.sh` | Roda os sete gates em container, com Postgres próprio, e limpa tudo ao final. Com `fast`, só tipos e lint. |
 | `./tests/e2e/run.sh` | Dirige a interface do produto no ar com Playwright em container. Não faz parte dos gates. |
@@ -25,6 +25,14 @@ COMPOSE_PROJECT_NAME=catraca-aval CATRACA_PORT=8200 ./scripts/start.sh
 ```
 
 Antes de remover uma worktree, rode nela `./scripts/stop.sh --clean`.
+
+## Worker do gateway
+
+O serviço `worker` (`src/worker.py`) aplica as respostas do gateway simulado. A compra grava na mesma transação o ingresso e a cobrança, com o resultado e o vencimento (`due_at`); a cada 200 ms o worker aplica as vencidas, uma transação por cobrança. Tudo fica no banco: parar e subir retoma as pendentes. O número do cartão nunca é gravado.
+
+- Logs: `. scripts/env.sh && docker compose logs worker`.
+- Final do cartão: `0001` aprova e `0002` recusa em 2 a 4 s; `0003` aprova e `0004` recusa em 31 a 38 s; qualquer outro recusa em 2 a 4 s.
+- `GATEWAY_DELAY_SCALE=0.1 ./scripts/start.sh` encurta a demora das compras seguintes. Só para testes: a avaliação usa o padrão, 1.
 
 ## Navegador
 
@@ -55,7 +63,9 @@ EOF
 ## Regras
 
 - **Camadas:** `src/infra` depende de `src/usecase`, que depende de `src/domain`. Nunca o contrário. Siga `.claude/skills/clean-arch/SKILL.md` e, para os nomes em Python, `.claude/skills/clean-arch/linters/README.md`.
-- **Locks:** evento primeiro (`SELECT ... FOR UPDATE`), ingresso depois. Vale para todo código que altere os dois.
+- **Locks:** evento primeiro (`SELECT ... FOR UPDATE`), ingresso depois. Vale para todo código que grave um ingresso ou a lotação. Quem parte do ingresso lê o `event_id` sem trava, trava o evento e relê o ingresso travado, como em `settle_charge_usecase.py`.
+- **Vagas:** conte só depois de travar o evento, em outro comando (`TicketQueries.count_occupied`). O que ocupa vaga está em `OCCUPYING_STATUSES`; para exibir, use `EventView.available_seats`.
+- **Cartão:** nunca grave, registre em log nem devolva na página o número do cartão.
 - **Transação:** operação com mais de uma escrita usa `UnitOfWork.run`. Repositórios e queries acessam o banco só por `current_connection`.
 - **Dinheiro:** centavos inteiros. Nunca `float`.
 - **Datas:** `timestamptz` no banco, com fuso no código; a interface mostra America/Sao_Paulo.
@@ -77,7 +87,15 @@ Features são implementadas em paralelo. Crie arquivos próprios e altere o mín
 4. **Formulários:** o handler do POST deixa o erro de domínio subir. `FormErrorMiddleware(página, handler)` reexibe a página do GET com os valores enviados e a mensagem. Use os macros de `templates/_form.html`.
 5. **Página de gestão do evento:** é uma lista de seções. Veja "Seção na gestão do evento", abaixo.
 6. **Resposta que não é página (API):** envolva o handler em um middleware próprio que traduza os erros em JSON, como `FormErrorMiddleware` faz para formulários.
-7. **Testes:** as fixtures `client`, `database` e `config` de `conftest.py` já entregam o banco migrado e vazio, com qualquer tabela nova. Fluxos de navegador vão em um arquivo próprio em `tests/e2e`.
+7. **Testes:** as fixtures `client`, `database` e `config` de `conftest.py` já entregam o banco migrado e vazio, com qualquer tabela nova. `publish_event(lotação)` grava um evento à venda. Fluxos de navegador vão em um arquivo próprio em `tests/e2e`.
+
+### Ingressos: o que já existe
+
+O esquema já tem tudo o que API, check-in, cancelamento e painel gravam ou leem (os cinco status, `checked_in_at`, comprador sem conta): essas features não criam migrations.
+
+- **Comprar em outro canal:** `compose_purchase(shared)`, de `src/compose_ticket.py`, devolve o `PurchaseTicketUseCase`. Sem conta, omita `buyer_user_id`. As recusas, na ordem, são `DomainError` (cartão ou e-mail inválido), `NotFoundError` (evento fora de venda, inclusive id mal formado) e `SoldOutError`.
+- **Mudar um ingresso:** `Ticket.check_in`, `cancel` e `refund`, cada um com o próprio erro para o estado errado. `TicketCode.create` aceita minúsculas e espaços nas pontas; `TicketRepository.find_by_code_for_update(event_id, code)` devolve `None` para código de outro evento.
+- **Vagas de um ou de vários eventos:** `EventView.available_seats`, em qualquer consulta de `EventQueries`; zero em evento cancelado.
 
 ### Seção na gestão do evento
 
@@ -102,7 +120,7 @@ Os templates têm os filtros `brl` (centavos em `R$ 1.234,56`) e `date_time` (da
 |---|---|
 | `docs/PRD.md` | Requisitos, regras R01 a R13, dependências entre features e critérios de aceite |
 | `docs/prd_progress.json` | Estado de cada feature |
-| `docs/F01-base-e-contas`, `docs/F02-eventos` | `spec.md`, `plan.md` e `contract.md`. Cada feature tem uma pasta igual, que também guarda os relatórios de avaliação |
+| `docs/F01-base-e-contas`, `docs/F02-eventos`, `docs/F03-compra-e-ingressos` | `spec.md`, `plan.md` e `contract.md`. Cada feature tem uma pasta igual, que também guarda os relatórios de avaliação |
 | `.claude/skills` | Skills do processo: `prd-writer`, `spec-writer`, `implement-feature`, `evaluator`, `fix-runner` e as demais |
 | `src/domain` | Entidades, objetos de valor, erros e interfaces |
 | `src/usecase` | Casos de uso |
@@ -110,7 +128,8 @@ Os templates têm os filtros `brl` (centavos em `R$ 1.234,56`) e `date_time` (da
 | `src/config/env.py` | Leitura das variáveis de ambiente |
 | `src/main.py` | Raiz de composição da web; a composição de cada feature fica em `src/compose_<feature>.py` |
 | `src/seed.py` | Raiz de composição da seed |
-| `templates` | Páginas Jinja2: `user` (contas), `event` (vitrine e página do evento), `organizer` (área do organizador) e `organizer/manage` (seções da gestão) |
+| `src/worker.py` | Raiz de composição e laço do worker do gateway |
+| `templates` | Páginas Jinja2: `user` (contas), `event` (vitrine e página do evento, com a compra), `ticket` ("Meus ingressos"), `organizer` (área do organizador) e `organizer/manage` (seções da gestão) |
 | `migrations/versions` | Migrations do Alembic |
 | `conftest.py` | Fixtures dos testes |
 | `tests/e2e` | Fluxos de navegador com Playwright |

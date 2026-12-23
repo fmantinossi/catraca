@@ -2,6 +2,8 @@
 services:
   db:
     image: postgres:16.16-alpine
+    # Cada teste HTTP monta uma aplicacao com o proprio pool, e os pools se acumulam na sessao.
+    command: [postgres, -c, max_connections=300]
     environment:
       POSTGRES_USER: catraca
       POSTGRES_PASSWORD: catraca

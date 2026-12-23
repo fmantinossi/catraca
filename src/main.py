@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from compose_event import compose_event, compose_manage_page
 from compose_health import compose_health
 from compose_shared import build_shared
+from compose_ticket import compose_ticket
 from compose_user import compose_session, compose_user
 from config.env import Config, load_config
 from infra.http.error_handler import ErrorHandler
@@ -19,6 +20,7 @@ def build_app(config: Config) -> FastAPI:
         *compose_health(shared),
         *compose_user(shared),
         *compose_event(shared, manage_page),
+        *compose_ticket(shared),
     ]
     return build_fastapi(routes, compose_session(shared), ErrorHandler(shared.views))
 

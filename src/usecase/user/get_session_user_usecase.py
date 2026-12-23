@@ -27,4 +27,6 @@ class GetSessionUserUseCase:
         user = self._users.find_by_id(session.user_id)
         if user is None:
             return None
-        return SessionUserOutput(id=user.id.value, name=user.name, role=user.role)
+        return SessionUserOutput(
+            id=user.id.value, name=user.name, email=user.email.value, role=user.role
+        )

@@ -10,8 +10,9 @@ class GetSessionUserInput:
 
 @dataclass(frozen=True, slots=True)
 class SessionUserOutput:
-    """Identidade e papel de quem fez a requisicao."""
+    """Identidade, e-mail e papel de quem fez a requisicao."""
 
     id: str
     name: str
+    email: str
     role: Role

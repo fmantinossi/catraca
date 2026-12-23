@@ -55,7 +55,7 @@ def _request(event: Event, actor: UserId) -> HttpRequest:
         method="GET",
         path="/",
         params={"event_id": event.id.value},
-        user=SessionUserOutput(id=actor.value, name="A", role=Role.ORGANIZER),
+        user=SessionUserOutput(id=actor.value, name="A", email="a@x.com", role=Role.ORGANIZER),
     )
 
 

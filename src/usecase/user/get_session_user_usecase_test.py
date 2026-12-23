@@ -48,7 +48,7 @@ def test_session_identifies_the_user_until_it_ends() -> None:
     token = scenario.login()
 
     assert scenario.identify(token) == SessionUserOutput(
-        id=scenario.user.id.value, name="Ana", role=Role.ORGANIZER
+        id=scenario.user.id.value, name="Ana", email="ana@x.com", role=Role.ORGANIZER
     )
 
     scenario.logout(token)

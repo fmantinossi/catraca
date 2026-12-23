@@ -26,11 +26,15 @@ class HttpRequest:
     notice: str | None = None
 
     @property
-    def actor_id(self) -> str:
-        """Id de quem fez a requisicao, para rotas que exigem sessao."""
+    def actor(self) -> SessionUserOutput:
+        """Quem fez a requisicao, para rotas que exigem sessao."""
         if self.user is None:
             raise UnauthenticatedError
-        return self.user.id
+        return self.user
+
+    @property
+    def actor_id(self) -> str:
+        return self.actor.id
 
 
 @dataclass(frozen=True, slots=True)

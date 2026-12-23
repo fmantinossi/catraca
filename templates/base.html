@@ -24,6 +24,8 @@
       <a href="/">Catraca</a>
       {% if user and user.role == "organizer" %}
       <a href="/organizador">Área do organizador</a>
+      {% elif user %}
+      <a href="/meus-ingressos">Meus ingressos</a>
       {% endif %}
     </nav>
     {% if user %}
