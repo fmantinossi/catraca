@@ -28,7 +28,7 @@ package = false
 [tool.mypy]
 strict = true
 mypy_path = "src"
-files = ["src", "conftest.py"]
+files = ["src", "migrations", "conftest.py"]
 explicit_package_bases = true
 
 # Gate 2: lint

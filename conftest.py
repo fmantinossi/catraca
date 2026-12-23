@@ -3,6 +3,8 @@
 from collections.abc import Iterator
 
 import pytest
+from alembic import command
+from alembic.config import Config as AlembicConfig
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
@@ -18,6 +20,8 @@ def config() -> Config:
 
 @pytest.fixture(scope="session")
 def engine(config: Config) -> Iterator[Engine]:
+    """Banco migrado pelas mesmas migrations do produto."""
+    command.upgrade(AlembicConfig("alembic.ini"), "heads")
     engine = build_engine(config.database_url)
     yield engine
     engine.dispose()

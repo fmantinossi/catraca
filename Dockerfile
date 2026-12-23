@@ -14,3 +14,12 @@ COPY pyproject.toml uv.lock ./
 # Ferramentas dos gates. O código não entra na imagem: é montado em /app.
 FROM base AS gates
 RUN uv sync --locked
+
+# Produto: web, migrations e seed usam a mesma imagem.
+FROM base AS app
+RUN uv sync --locked --no-dev
+COPY alembic.ini ./
+COPY migrations ./migrations
+COPY src ./src
+USER nobody
+CMD ["uvicorn", "main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
