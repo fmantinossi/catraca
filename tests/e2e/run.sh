@@ -6,7 +6,7 @@
 #   ./tests/e2e/run.sh - < roteiro.mjs       executa um roteiro avulso (modulo ES)
 #
 # BASE_URL chega ao navegador: por padrao, o servico web pela rede do Compose, que funciona
-# igual em macOS e Linux. O host tambem responde em host.docker.internal.
+# igual em macOS e Linux.
 # E2E_OUTPUT=<pasta do host> aparece no container como /output, para capturas de tela.
 set -eu
 cd "$(dirname -- "$0")/../.."
@@ -23,7 +23,6 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || docker build --tag "$IMAGE" tes
 run() {
   docker run --rm --interactive --init --ipc=host \
     --network "${COMPOSE_PROJECT_NAME}_default" \
-    --add-host host.docker.internal:host-gateway \
     --user "$(id -u):$(id -g)" \
     --env HOME=/tmp \
     --env NPM_CONFIG_UPDATE_NOTIFIER=false \
