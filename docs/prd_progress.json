@@ -71,13 +71,13 @@
         "F02",
         "F03"
       ],
-      "status": "pending",
+      "status": "implemented",
       "cycles": 0,
       "failure_reason": null,
       "report_path": null,
-      "started_at": null,
+      "started_at": "2026-12-23T15:45:10Z",
       "completed_at": null,
-      "updated_at": "2026-12-23T14:37:03Z"
+      "updated_at": "2026-12-23T15:49:10Z"
     },
     "F06": {
       "name": "Cancelamento",
