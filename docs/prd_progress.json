@@ -74,10 +74,10 @@
       "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": "docs/F05-check-in/eval-report-2026-12-23T15-49-39Z.md",
+      "report_path": "docs/F05-check-in/eval-report-2026-12-23T15-59-21Z.md",
       "started_at": "2026-12-23T15:45:10Z",
-      "completed_at": "2026-12-23T15:54:53Z",
-      "updated_at": "2026-12-23T15:54:53Z"
+      "completed_at": "2026-12-23T16:06:18Z",
+      "updated_at": "2026-12-23T16:06:18Z"
     },
     "F06": {
       "name": "Cancelamento",
