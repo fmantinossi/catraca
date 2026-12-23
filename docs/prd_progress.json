@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "prd_path": "docs/PRD.md",
+  "generated_at": "2026-12-23T14:37:03Z",
+  "features": {
+    "F01": {
+      "name": "Base e contas",
+      "priority": 1,
+      "wave": 1,
+      "dependencies": [],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "completed_at": null,
+      "updated_at": "2026-12-23T14:37:03Z"
+    },
+    "F02": {
+      "name": "Eventos",
+      "priority": 1,
+      "wave": 2,
+      "dependencies": [
+        "F01"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "completed_at": null,
+      "updated_at": "2026-12-23T14:37:03Z"
+    },
+    "F03": {
+      "name": "Compra e ingressos",
+      "priority": 1,
+      "wave": 3,
+      "dependencies": [
+        "F01",
+        "F02"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "completed_at": null,
+      "updated_at": "2026-12-23T14:37:03Z"
+    },
+    "F04": {
+      "name": "API de parceiros",
+      "priority": 1,
+      "wave": 4,
+      "dependencies": [
+        "F02",
+        "F03"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "completed_at": null,
+      "updated_at": "2026-12-23T14:37:03Z"
+    },
+    "F05": {
+      "name": "Check-in",
+      "priority": 1,
+      "wave": 4,
+      "dependencies": [
+        "F02",
+        "F03"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "completed_at": null,
+      "updated_at": "2026-12-23T14:37:03Z"
+    },
+    "F06": {
+      "name": "Cancelamento",
+      "priority": 1,
+      "wave": 4,
+      "dependencies": [
+        "F02",
+        "F03"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "completed_at": null,
+      "updated_at": "2026-12-23T14:37:03Z"
+    },
+    "F07": {
+      "name": "Painel",
+      "priority": 1,
+      "wave": 5,
+      "dependencies": [
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06"
+      ],
+      "status": "pending",
+      "cycles": 0,
+      "failure_reason": null,
+      "report_path": null,
+      "started_at": null,
+      "completed_at": null,
+      "updated_at": "2026-12-23T14:37:03Z"
+    }
+  }
+}
