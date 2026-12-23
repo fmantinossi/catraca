@@ -108,7 +108,7 @@ A wave 4 foi feita em paralelo, com uma branch e um PR por feature:
 - F04: <https://github.com/fmantinossi/catraca/pull/6>
 - F06: <https://github.com/fmantinossi/catraca/pull/7>
 
-F05 e F06 foram avaliadas de novo depois de integrar as da mesma wave que ficaram prontas antes. Por isso têm dois relatórios.
+F05 e F06 foram avaliadas de novo depois de integrar as da mesma wave que ficaram prontas antes. Por isso têm mais de um relatório. A F05 passou por mais uma avaliação depois que a F07 mudou a tela do check-in.
 
 ## Decisões
 
