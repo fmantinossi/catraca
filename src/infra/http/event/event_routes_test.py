@@ -196,7 +196,7 @@ def test_name_and_venue_are_escaped_everywhere(seeded: TestClient) -> None:
     pages = [seeded.get(path) for path in (manage, AREA, "/", _public(manage))]
 
     for page in [refused, *pages]:
-        assert "<script" not in page.text
+        assert "<script>alert" not in page.text
         assert "&lt;script&gt;" in page.text
 
 

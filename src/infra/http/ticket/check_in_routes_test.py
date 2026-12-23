@@ -68,9 +68,7 @@ def _check_in(client: TestClient, event: Event, code: str) -> Response:
 
 def _answer(response: Response) -> tuple[int, str]:
     """Status e a mensagem, que precisa ser a unica de R10 na secao.
-
-    Fora da secao, a gestao pode repetir "Evento cancelado" como estado do evento (F06).
-    """
+"""
     section = re.search(
         r'<section aria-labelledby="check-in-title">.*?</section>', response.text, re.DOTALL
     )

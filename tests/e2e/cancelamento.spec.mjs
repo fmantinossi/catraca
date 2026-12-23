@@ -48,7 +48,8 @@ const statuses = (page) => fact(page.getByRole('article').filter({ hasText: name
 async function cancel(page) {
   await page.getByText('Cancelar evento').click();
   await page.getByRole('button', { name: 'Confirmar cancelamento' }).click();
-  await expect(page.getByRole('heading', { name: 'Evento cancelado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cancelamento' })).toBeVisible();
+  await expect(page.getByText('Evento cancelado', { exact: true })).toHaveCount(1);
 }
 
 test.beforeEach(() => {

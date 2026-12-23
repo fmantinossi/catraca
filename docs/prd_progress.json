@@ -74,10 +74,10 @@
       "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": "docs/F05-check-in/eval-report-2026-12-23T15-59-21Z.md",
+      "report_path": "docs/F05-check-in/eval-report-2026-12-23T16-47-26Z.md",
       "started_at": "2026-12-23T15:45:10Z",
-      "completed_at": "2026-12-23T16:06:18Z",
-      "updated_at": "2026-12-23T16:06:18Z"
+      "completed_at": "2026-12-23T16:47:26Z",
+      "updated_at": "2026-12-23T16:47:26Z"
     },
     "F06": {
       "name": "Cancelamento",
@@ -106,13 +106,13 @@
         "F05",
         "F06"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "completed_at": null,
-      "updated_at": "2026-12-23T14:37:03Z"
+      "report_path": "docs/F07-painel/eval-report-2026-12-23T16-27-19Z.md",
+      "started_at": "2026-12-23T16:10:23Z",
+      "completed_at": "2026-12-23T16:33:51Z",
+      "updated_at": "2026-12-23T16:33:51Z"
     }
   }
 }

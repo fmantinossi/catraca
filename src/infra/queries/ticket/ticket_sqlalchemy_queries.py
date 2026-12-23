@@ -3,11 +3,11 @@ from sqlalchemy import Engine, RowMapping, func, select
 from domain._shared.pagination import PageInput, PageOutput
 from domain.event.event_id_vo import EventId
 from domain.ticket.ticket_id_vo import TicketId
-from domain.ticket.ticket_queries import PurchasedTicketView, TicketView
+from domain.ticket.ticket_queries import EventDashboard, PurchasedTicketView, TicketView
 from domain.ticket.ticket_status_vo import TicketStatus
 from domain.user.user_id_vo import UserId
 from infra.persistence.event_tables import events
-from infra.persistence.ticket_tables import occupies_seat, tickets
+from infra.persistence.ticket_tables import available_seats, occupies_seat, tickets
 from infra.persistence.transaction_context import current_connection
 
 
@@ -66,6 +66,34 @@ class TicketSqlAlchemyQueries:
             status=TicketStatus.create(row["status"]),
             checked_in=row["checked_in_at"] is not None,
         )
+
+    def event_dashboard(self, event_id: EventId, organizer_id: UserId) -> EventDashboard | None:
+        # Um comando so: em READ COMMITTED, cada comando ve um instante diferente.
+        confirmed = tickets.c.status == TicketStatus.CONFIRMED.value
+        statement = (
+            select(
+                func.count().filter(confirmed).label("confirmed"),
+                func.count()
+                .filter(tickets.c.status == TicketStatus.PENDING.value)
+                .label("pending"),
+                func.count()
+                .filter(confirmed, tickets.c.checked_in_at.is_not(None))
+                .label("checked_in"),
+                available_seats,
+                func.coalesce(func.sum(tickets.c.price_paid_cents).filter(confirmed), 0).label(
+                    "revenue_cents"
+                ),
+                func.count()
+                .filter(tickets.c.status == TicketStatus.REFUNDED.value)
+                .label("refunded"),
+            )
+            .select_from(events.outerjoin(tickets, tickets.c.event_id == events.c.id))
+            .where(events.c.id == event_id.value, events.c.organizer_id == organizer_id.value)
+            .group_by(events.c.id)
+        )
+        with current_connection(self._engine) as connection:
+            row = connection.execute(statement).mappings().one_or_none()
+        return None if row is None else EventDashboard(**row)
 
 
 def _to_view(row: RowMapping) -> PurchasedTicketView:

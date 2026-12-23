@@ -70,7 +70,9 @@ def test_owner_cancels_and_the_page_has_no_forms_left(
     assert (response.status_code, response.headers["location"]) == (303, manage)
     page = client.get(manage).text
     assert "<dd>Cancelado</dd>" in page
-    assert "Evento cancelado</h2>" in page
+    assert "Cancelamento</h2>" in page
+    # Uma vez so, no lugar do campo de check-in.
+    assert page.count("Evento cancelado") == 1
     assert manage + "/" not in page
 
     before = _event_row(database)

@@ -68,7 +68,7 @@ EOF
 
 - **Camadas:** `src/infra` depende de `src/usecase`, que depende de `src/domain`. Nunca o contrário. Siga `.claude/skills/clean-arch/SKILL.md` e, para os nomes em Python, `.claude/skills/clean-arch/linters/README.md`.
 - **Locks:** evento primeiro (`SELECT ... FOR UPDATE`), ingresso depois. Vale para todo código que grave um ingresso ou a lotação. Quem parte do ingresso lê o `event_id` sem trava, trava o evento e relê o ingresso travado, como em `settle_charge_usecase.py`.
-- **Vagas:** conte só depois de travar o evento, em outro comando (`TicketQueries.count_occupied`). O que ocupa vaga está em `OCCUPYING_STATUSES`; para exibir, use `EventView.available_seats`.
+- **Vagas:** conte só depois de travar o evento, em outro comando (`TicketQueries.count_occupied`). O que ocupa vaga está em `OCCUPYING_STATUSES`; para exibir, use `EventView.available_seats` ou, em SQL, a expressão `available_seats` de `src/infra/persistence/ticket_tables.py`.
 - **À venda:** publicado, não cancelado e com início depois do relógio. A definição é `Event.is_on_sale(now)`; em consultas, `EventQueries.list_on_sale` e `on_sale_detail`. Vale para vitrine, API e compra, não para gestão, check-in, cancelamento nem ingressos já vendidos.
 - **Cartão:** nunca grave, registre em log nem devolva na página o número do cartão.
 - **Transação:** operação com mais de uma escrita usa `UnitOfWork.run`. Repositórios e queries acessam o banco só por `current_connection`.
@@ -109,7 +109,7 @@ O esquema já tem tudo o que API, check-in, cancelamento e painel gravam ou leem
 
 1. **Template:** `templates/organizer/manage/<secao>.html`, com uma `<section>`. Recebe `event` (`EventView`), `section.data`, `form` e `form_error`. A seção decide o que mostrar em cada `event.status`; em evento cancelado, nenhum formulário.
 2. **Registro:** `compose_<feature>(shared, manage_page)` chama `manage_page.add_section(ManageSection("organizer/manage/<secao>.html", load))` e devolve as rotas. `load` é opcional: recebe o `EventView`, só depois de conferida a posse, e devolve o `section.data`.
-3. **`src/main.py`:** a linha `*compose_<feature>(shared, manage_page),`. A posição dela na lista é a posição da seção. Se duas features conflitarem aqui, mantenha as duas linhas.
+3. **`src/main.py`:** a linha `*compose_<feature>(shared, manage_page),`. A posição dela na lista é a posição da seção; o painel, que não tem rota, é composto antes da lista e fica em primeiro. Se duas features conflitarem aqui, mantenha as duas linhas.
 4. **Ação:** `POST /organizador/eventos/{event_id}/<acao>`, sempre com o parâmetro `event_id`, em `RoleMiddleware(Role.ORGANIZER, FormErrorMiddleware(manage_page, handler))`. O caso de uso recebe `actor_id`, lê o evento com `find_by_id_for_update` dentro de `UnitOfWork.run` e lança `EventNotFoundError` se ele não existir ou não for do ator, antes de qualquer outra validação.
 5. **Resposta da ação:**
    - redirecionar para a gestão: `redirect(...)`;
@@ -127,7 +127,7 @@ Os templates têm os filtros `brl` (centavos em `R$ 1.234,56`) e `date_time` (da
 |---|---|
 | `docs/PRD.md` | Requisitos, regras R01 a R13, dependências entre features e critérios de aceite |
 | `docs/prd_progress.json` | Estado de cada feature |
-| `docs/F01-base-e-contas`, `docs/F02-eventos`, `docs/F03-compra-e-ingressos` | `spec.md`, `plan.md` e `contract.md`. Cada feature tem uma pasta igual, que também guarda os relatórios de avaliação |
+| `docs/F01-base-e-contas`, `docs/F02-eventos`, `docs/F03-compra-e-ingressos`, `docs/F04-api-de-parceiros`, `docs/F05-check-in`, `docs/F06-cancelamento`, `docs/F07-painel` | Uma pasta por feature: `spec.md`, `plan.md`, `contract.md` e os relatórios de avaliação |
 | `.claude/skills` | Skills do processo: `prd-writer`, `spec-writer`, `implement-feature`, `evaluator`, `fix-runner` e as demais |
 | `src/domain` | Entidades, objetos de valor, erros e interfaces |
 | `src/usecase` | Casos de uso |
@@ -139,7 +139,7 @@ Os templates têm os filtros `brl` (centavos em `R$ 1.234,56`) e `date_time` (da
 | `templates` | Páginas Jinja2: `user` (contas), `event` (vitrine e página do evento, com a compra), `ticket` ("Meus ingressos"), `organizer` (área do organizador) e `organizer/manage` (seções da gestão) |
 | `migrations/versions` | Migrations do Alembic |
 | `conftest.py` | Fixtures dos testes |
-| `tests/e2e` | Fluxos de navegador com Playwright |
+| `tests/e2e` | Fluxos de navegador com Playwright. `fluxo-completo.spec.mjs` percorre o produto inteiro; `support.mjs` tem os passos comuns |
 | `scripts` | Subir, derrubar, gates e verificação de arquitetura |
 | `.githooks` | Hooks do Git |
 | `compose.yaml` | Ambiente do produto |
