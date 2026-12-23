@@ -30,7 +30,8 @@ def _unknown_route(req: HttpRequest) -> HttpResponse:
 def build_fastapi(
     routes: Iterable[HttpRoute], session: SessionMiddleware, errors: ErrorHandler
 ) -> FastAPI:
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    # redirect_slashes=False: "/organizador/" e rota desconhecida, como qualquer outra.
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
 
     def endpoint_for(handle: Handle) -> Endpoint:
         def dispatch(req: HttpRequest) -> HttpResponse:
