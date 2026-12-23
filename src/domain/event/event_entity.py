@@ -129,9 +129,16 @@ class Event:
         _ensure_future(self._starts_at, now)
         self._status = EventStatus.PUBLISHED
 
-    def ensure_can_sell(self, occupied_seats: int) -> None:
+    def is_on_sale(self, now: datetime) -> bool:
+        """Publicado, nao cancelado e com inicio no futuro. Ter vaga e outra pergunta.
+
+        E a definicao do produto; as consultas a repetem em SQL (`_on_sale`), e um teste compara.
+        """
+        return self._status is EventStatus.PUBLISHED and self._starts_at.value > now
+
+    def ensure_can_sell(self, occupied_seats: int, now: datetime) -> None:
         """`occupied_seats` precisa ter sido contado com o evento travado."""
-        if self._status is not EventStatus.PUBLISHED:
+        if not self.is_on_sale(now):
             raise EventNotAvailableError
         if occupied_seats >= self._capacity.value:
             raise SoldOutError

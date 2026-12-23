@@ -65,6 +65,7 @@ EOF
 - **Camadas:** `src/infra` depende de `src/usecase`, que depende de `src/domain`. Nunca o contrário. Siga `.claude/skills/clean-arch/SKILL.md` e, para os nomes em Python, `.claude/skills/clean-arch/linters/README.md`.
 - **Locks:** evento primeiro (`SELECT ... FOR UPDATE`), ingresso depois. Vale para todo código que grave um ingresso ou a lotação. Quem parte do ingresso lê o `event_id` sem trava, trava o evento e relê o ingresso travado, como em `settle_charge_usecase.py`.
 - **Vagas:** conte só depois de travar o evento, em outro comando (`TicketQueries.count_occupied`). O que ocupa vaga está em `OCCUPYING_STATUSES`; para exibir, use `EventView.available_seats`.
+- **À venda:** publicado, não cancelado e com início depois do relógio. A definição é `Event.is_on_sale(now)`; em consultas, `EventQueries.list_on_sale` e `on_sale_detail`. Vale para vitrine, API e compra, não para gestão, check-in, cancelamento nem ingressos já vendidos.
 - **Cartão:** nunca grave, registre em log nem devolva na página o número do cartão.
 - **Transação:** operação com mais de uma escrita usa `UnitOfWork.run`. Repositórios e queries acessam o banco só por `current_connection`.
 - **Dinheiro:** centavos inteiros. Nunca `float`.
@@ -96,6 +97,7 @@ O esquema já tem tudo o que API, check-in, cancelamento e painel gravam ou leem
 - **Comprar em outro canal:** `compose_purchase(shared)`, de `src/compose_ticket.py`, devolve o `PurchaseTicketUseCase`. Sem conta, omita `buyer_user_id`. As recusas, na ordem, são `DomainError` (cartão ou e-mail inválido), `NotFoundError` (evento fora de venda, inclusive id mal formado) e `SoldOutError`.
 - **Mudar um ingresso:** `Ticket.check_in`, `cancel` e `refund`, cada um com o próprio erro para o estado errado. `TicketCode.create` aceita minúsculas e espaços nas pontas; `TicketRepository.find_by_code_for_update(event_id, code)` devolve `None` para código de outro evento.
 - **Vagas de um ou de vários eventos:** `EventView.available_seats`, em qualquer consulta de `EventQueries`; zero em evento cancelado.
+- **Listar eventos à venda:** `ListStorefrontEventsUseCase`, paginado, com `available_seats` em cada evento.
 
 ### Seção na gestão do evento
 

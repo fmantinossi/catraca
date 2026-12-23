@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import Engine, select, text, update
@@ -105,8 +105,8 @@ def test_lists_are_filtered_ordered_and_paginated(database: Engine) -> None:
     for event in (late, early, draft, foreign):
         repository.save(event)
 
-    first = queries.list_published(PageInput(page=1, page_size=2))
-    second = queries.list_published(PageInput(page=2, page_size=2))
+    first = queries.list_on_sale(NOW, PageInput(page=1, page_size=2))
+    second = queries.list_on_sale(NOW, PageInput(page=2, page_size=2))
     owned = queries.list_by_organizer(owner.id, PageInput(page=1, page_size=10))
 
     assert [event.name for event in first.items] == ["Cedo", "Alheio"]
@@ -125,12 +125,36 @@ def test_details_respect_owner_and_status(database: Engine) -> None:
     assert queries.detail_for_organizer(event.id, owner.id) is not None
     assert queries.detail_for_organizer(event.id, other.id) is None
     assert queries.detail_for_organizer(EventId.generate(), owner.id) is None
-    assert queries.published_detail(event.id) is None
+    assert queries.on_sale_detail(event.id, NOW) is None
 
     event.publish(NOW)
     repository.save(event)
-    assert queries.published_detail(event.id) is not None
+    assert queries.on_sale_detail(event.id, NOW) is not None
 
     with database.begin() as connection:
         connection.execute(text("UPDATE events SET status = 'cancelled'"))
-    assert queries.published_detail(event.id) is None
+    assert queries.on_sale_detail(event.id, NOW) is None
+
+
+@pytest.mark.parametrize("status", EventStatus)
+@pytest.mark.parametrize("microseconds", [-1, 0, 1])
+def test_queries_and_entity_agree_on_what_is_on_sale(
+    database: Engine, status: EventStatus, microseconds: int
+) -> None:
+    repository, queries = EventSqlAlchemyRepository(database), EventSqlAlchemyQueries(database)
+    event = _event(_organizer(database))
+    repository.save(event)
+    with database.begin() as connection:
+        connection.execute(update(events).values(status=status.value))
+    saved = repository.find_by_id(event.id)
+    assert saved is not None
+    now = saved.starts_at.value + timedelta(microseconds=microseconds)
+
+    on_sale = saved.is_on_sale(now)
+
+    assert on_sale == (status is EventStatus.PUBLISHED and microseconds < 0)
+    assert (queries.on_sale_detail(event.id, now) is not None) == on_sale
+    listed = queries.list_on_sale(now, PageInput(page=1, page_size=10))
+    assert (len(listed.items), listed.total) == ((1, 1) if on_sale else (0, 0))
+    # A gestao nao depende disso.
+    assert queries.detail_for_organizer(event.id, event.organizer_id) is not None

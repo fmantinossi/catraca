@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TypedDict, Unpack
 
 import pytest
@@ -156,14 +156,20 @@ def test_capacity_goes_down_only_to_the_occupied_seats() -> None:
 
 def test_only_a_published_event_with_a_free_seat_sells() -> None:
     published = _in_status(EventStatus.PUBLISHED)
-    published.ensure_can_sell(occupied_seats=1)
+    published.ensure_can_sell(occupied_seats=1, now=NOW)
 
     with pytest.raises(SoldOutError, match="Ingressos esgotados"):
-        published.ensure_can_sell(occupied_seats=2)
+        published.ensure_can_sell(occupied_seats=2, now=NOW)
     for status in (EventStatus.DRAFT, EventStatus.CANCELLED):
         with pytest.raises(EventNotAvailableError):
-            _in_status(status).ensure_can_sell(occupied_seats=2)
+            _in_status(status).ensure_can_sell(occupied_seats=2, now=NOW)
 
 
-def test_event_whose_start_has_passed_is_still_on_sale() -> None:
-    _in_status(EventStatus.PUBLISHED, starts_at=NOW).ensure_can_sell(occupied_seats=0)
+def test_event_is_on_sale_only_until_it_starts() -> None:
+    event = _in_status(EventStatus.PUBLISHED, starts_at=LATER)
+    event.ensure_can_sell(occupied_seats=0, now=LATER - timedelta(microseconds=1))
+
+    for now in (LATER, LATER + timedelta(days=1)):
+        assert not event.is_on_sale(now)
+        with pytest.raises(EventNotAvailableError):
+            event.ensure_can_sell(occupied_seats=0, now=now)

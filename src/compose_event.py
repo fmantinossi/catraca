@@ -34,9 +34,11 @@ def compose_event(shared: Shared, manage_page: ShowManagedEventHandler) -> list[
     manage_page.add_section(ManageSection("organizer/manage/publish.html"))
     manage_page.add_section(ManageSection("organizer/manage/edit.html"))
     return event_routes(
-        show_storefront=ShowStorefrontHandler(shared.views, ListStorefrontEventsUseCase(queries)),
+        show_storefront=ShowStorefrontHandler(
+            shared.views, ListStorefrontEventsUseCase(queries, shared.clock)
+        ),
         show_storefront_event=ShowStorefrontEventHandler(
-            shared.views, GetStorefrontEventUseCase(queries)
+            shared.views, GetStorefrontEventUseCase(queries, shared.clock)
         ),
         show_organizer_events=ShowOrganizerEventsHandler(
             shared.views, ListOrganizerEventsUseCase(queries)

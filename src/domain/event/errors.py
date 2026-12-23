@@ -71,7 +71,7 @@ class EventNotFoundError(NotFoundError):
 
 
 class EventNotAvailableError(NotFoundError):
-    """Evento que nao esta a venda: inexistente, rascunho ou cancelado (R02)."""
+    """Evento que nao esta a venda: inexistente, rascunho, cancelado ou ja iniciado (R02)."""
 
     code = "EVENT_NOT_AVAILABLE"
 

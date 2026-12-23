@@ -29,7 +29,7 @@ def compose_purchase(shared: Shared) -> PurchaseTicketUseCase:
 
 
 def compose_ticket(shared: Shared) -> list[HttpRoute]:
-    get_event = GetStorefrontEventUseCase(EventSqlAlchemyQueries(shared.engine))
+    get_event = GetStorefrontEventUseCase(EventSqlAlchemyQueries(shared.engine), shared.clock)
     list_tickets = ListMyTicketsUseCase(TicketSqlAlchemyQueries(shared.engine))
     return ticket_routes(
         show_event=ShowStorefrontEventHandler(shared.views, get_event),

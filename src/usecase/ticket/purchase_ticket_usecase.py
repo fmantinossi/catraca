@@ -24,7 +24,7 @@ class PurchaseTicketUseCase:
 
     Recusas, nesta ordem:
     1. InvalidCardNumberError ou InvalidEmailError (DomainError): dados invalidos;
-    2. NotFoundError: evento inexistente, id mal formado, rascunho ou cancelado;
+    2. NotFoundError: evento inexistente, id mal formado ou fora de venda (Event.is_on_sale);
     3. SoldOutError: sem vaga.
     """
 
@@ -58,8 +58,8 @@ class PurchaseTicketUseCase:
             event = self._events.find_by_id_for_update(event_id)
             if event is None:
                 raise EventNotAvailableError
-            event.ensure_can_sell(self._ticket_queries.count_occupied(event_id))
             now = self._clock()
+            event.ensure_can_sell(self._ticket_queries.count_occupied(event_id), now)
             ticket = Ticket.create(
                 event_id=event_id,
                 buyer_user_id=user_id,

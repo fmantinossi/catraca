@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from datetime import datetime
 
 from domain._shared.pagination import PageInput, PageOutput
 from domain.event.event_entity import Event
@@ -22,17 +23,17 @@ class EventInMemoryQueries:
         owned = (event for event in self._events.values() if event.is_owned_by(organizer_id))
         return self._page(sorted(owned, key=lambda event: event.created_at, reverse=True), page)
 
-    def list_published(self, page: PageInput) -> PageOutput[EventView]:
-        published = (event for event in self._events.values() if _is_published(event))
-        return self._page(sorted(published, key=lambda event: event.starts_at.value), page)
+    def list_on_sale(self, now: datetime, page: PageInput) -> PageOutput[EventView]:
+        on_sale = (event for event in self._events.values() if event.is_on_sale(now))
+        return self._page(sorted(on_sale, key=lambda event: event.starts_at.value), page)
 
     def detail_for_organizer(self, event_id: EventId, organizer_id: UserId) -> EventView | None:
         event = self._events.get(event_id)
         return self._to_view(event) if event and event.is_owned_by(organizer_id) else None
 
-    def published_detail(self, event_id: EventId) -> EventView | None:
+    def on_sale_detail(self, event_id: EventId, now: datetime) -> EventView | None:
         event = self._events.get(event_id)
-        return self._to_view(event) if event and _is_published(event) else None
+        return self._to_view(event) if event and event.is_on_sale(now) else None
 
     def _page(self, events: Iterable[Event], page: PageInput) -> PageOutput[EventView]:
         views = [self._to_view(event) for event in events]
@@ -60,7 +61,3 @@ class EventInMemoryQueries:
             status=event.status,
             available_seats=0 if cancelled else event.capacity.value - occupied,
         )
-
-
-def _is_published(event: Event) -> bool:
-    return event.status is EventStatus.PUBLISHED

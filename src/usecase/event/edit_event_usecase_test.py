@@ -91,7 +91,9 @@ class Scenario:
         return GetManagedEventUseCase(self._queries).execute(GetManagedEventInput(actor, event_id))
 
     def public(self, event_id: str) -> EventView:
-        return GetStorefrontEventUseCase(self._queries).execute(GetStorefrontEventInput(event_id))
+        return GetStorefrontEventUseCase(self._queries, lambda: self.now).execute(
+            GetStorefrontEventInput(event_id)
+        )
 
     def owned_ids(self, actor: str) -> list[str]:
         output = ListOrganizerEventsUseCase(self._queries).execute(
@@ -100,7 +102,9 @@ class Scenario:
         return [event.id for event in output.items]
 
     def storefront_ids(self) -> list[str]:
-        output = ListStorefrontEventsUseCase(self._queries).execute(ListStorefrontEventsInput(PAGE))
+        output = ListStorefrontEventsUseCase(self._queries, lambda: self.now).execute(
+            ListStorefrontEventsInput(PAGE)
+        )
         return [event.id for event in output.items]
 
 

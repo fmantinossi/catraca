@@ -166,6 +166,32 @@ def test_event_off_sale_looks_like_a_missing_one(
     assert _tickets(database) == []
 
 
+def test_started_event_is_off_sale_but_keeps_its_management_and_tickets(
+    client: TestClient, database: Engine, publish_event: Callable[[int], Event]
+) -> None:
+    event = publish_event(3)
+    _register(client, "Ana")
+    _buy(client, event)
+    with database.begin() as connection:
+        connection.execute(text("UPDATE tickets SET status = 'confirmed'"))
+        connection.execute(text("UPDATE events SET starts_at = now()"))
+
+    assert _buy(client, event).status_code == 404
+    assert "Nenhum evento à venda" in client.get("/").text
+    assert client.get(f"/eventos/{event.id.value}").status_code == 404
+    [ticket] = _tickets(database)
+    assert ticket["status"] == "confirmed"
+    mine = client.get(MINE).text
+    assert "confirmado" in mine
+    assert str(ticket["code"]) in mine
+
+    client.cookies.clear()
+    client.post("/entrar", data=OWNER)
+    managed = client.get(f"/organizador/eventos/{event.id.value}")
+    assert managed.status_code == 200
+    assert "<h1>Show</h1>" in managed.text
+
+
 def test_editing_respects_the_tickets_already_sold(
     client: TestClient, database: Engine, publish_event: Callable[[int], Event]
 ) -> None:

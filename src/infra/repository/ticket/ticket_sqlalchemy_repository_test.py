@@ -197,7 +197,7 @@ def test_seats_are_counted_per_event_for_pending_and_confirmed(
     rows.ticket(other)
     queries, event_queries = TicketSqlAlchemyQueries(database), EventSqlAlchemyQueries(database)
 
-    listed = event_queries.list_published(PageInput(page=1, page_size=10))
+    listed = event_queries.list_on_sale(NOW, PageInput(page=1, page_size=10))
 
     assert [queries.count_occupied(e.id) for e in (rows.event, other, empty)] == [2, 1, 0]
     assert queries.count_occupied(EventId.generate()) == 0

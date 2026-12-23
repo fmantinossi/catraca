@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from threading import Barrier
 
@@ -65,6 +65,7 @@ class CollidingRepository(TicketInMemoryRepository):
 
 class Scenario:
     def __init__(self, tickets: TicketInMemoryRepository | None = None) -> None:
+        self.now = NOW
         self.events = EventInMemoryRepository()
         self.tickets = tickets or TicketInMemoryRepository()
         self.charges = ChargeInMemoryRepository()
@@ -75,7 +76,7 @@ class Scenario:
             TicketInMemoryQueries(self.tickets, self.events),
             self.charges,
             ApprovingGateway(),
-            lambda: NOW,
+            lambda: self.now,
         )
 
     def event(self, *, capacity: str = "1", published: bool = True) -> Event:
@@ -145,6 +146,19 @@ def test_refusals_are_distinct_ordered_and_create_nothing() -> None:
     with pytest.raises(SoldOutError):
         scenario.purchase.execute(PurchaseTicketInput(on_sale, CARD, "ana@x.com"))
     assert len(scenario.tickets.tickets) == len(scenario.charges.charges) == 1
+
+
+def test_sales_stop_at_the_very_start_of_the_event() -> None:
+    scenario = Scenario()
+    event = scenario.event(capacity="5")
+    data = PurchaseTicketInput(event.id.value, CARD, "ana@x.com")
+    scenario.now = event.starts_at.value - timedelta(microseconds=1)
+    scenario.purchase.execute(data)
+
+    scenario.now = event.starts_at.value
+    with pytest.raises(EventNotAvailableError):
+        scenario.purchase.execute(data)
+    assert len(scenario.tickets.tickets) == 1
 
 
 def test_repeated_code_is_drawn_again_a_limited_number_of_times() -> None:
