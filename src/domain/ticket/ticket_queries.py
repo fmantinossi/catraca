@@ -29,6 +29,19 @@ class TicketView:
     checked_in: bool
 
 
+@dataclass(frozen=True, slots=True)
+class EventDashboard:
+    """Os seis numeros de R12, todos do mesmo instante."""
+
+    confirmed: int
+    pending: int
+    # So confirmados: o estornado guarda a marca de check-in, mas nao conta.
+    checked_in: int
+    available_seats: int
+    revenue_cents: int
+    refunded: int
+
+
 class TicketQueries(Protocol):
     def count_occupied(self, event_id: EventId) -> int:
         """Vagas ocupadas (R05). Para decidir uma escrita, chame com o evento ja travado."""
@@ -42,4 +55,8 @@ class TicketQueries(Protocol):
 
     def detail(self, ticket_id: TicketId) -> TicketView | None:
         """Ingresso de qualquer comprador e canal de venda."""
+        ...
+
+    def event_dashboard(self, event_id: EventId, organizer_id: UserId) -> EventDashboard | None:
+        """Vendas de todos os canais. `None` se o evento nao existir ou for de outro."""
         ...

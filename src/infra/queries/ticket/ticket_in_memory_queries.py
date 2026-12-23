@@ -1,9 +1,10 @@
 from domain._shared.pagination import PageInput, PageOutput
 from domain.event.event_id_vo import EventId
+from domain.event.event_status_vo import EventStatus
 from domain.ticket.ticket_entity import Ticket
 from domain.ticket.ticket_id_vo import TicketId
-from domain.ticket.ticket_queries import PurchasedTicketView, TicketView
-from domain.ticket.ticket_status_vo import OCCUPYING_STATUSES
+from domain.ticket.ticket_queries import EventDashboard, PurchasedTicketView, TicketView
+from domain.ticket.ticket_status_vo import OCCUPYING_STATUSES, TicketStatus
 from domain.user.user_id_vo import UserId
 from infra.repository.event.event_in_memory_repository import EventInMemoryRepository
 from infra.repository.ticket.ticket_in_memory_repository import TicketInMemoryRepository
@@ -44,6 +45,23 @@ class TicketInMemoryQueries:
             event_id=ticket.event_id.value,
             status=ticket.status,
             checked_in=ticket.checked_in_at is not None,
+        )
+
+    def event_dashboard(self, event_id: EventId, organizer_id: UserId) -> EventDashboard | None:
+        event = self._events.get(event_id)
+        if event is None or not event.is_owned_by(organizer_id):
+            return None
+        sold = [t for t in self._tickets.values() if t.event_id == event_id]
+        confirmed = [t for t in sold if t.status is TicketStatus.CONFIRMED]
+        cancelled = event.status is EventStatus.CANCELLED
+        available = 0 if cancelled else event.capacity.value - self.count_occupied(event_id)
+        return EventDashboard(
+            confirmed=len(confirmed),
+            pending=sum(t.status is TicketStatus.PENDING for t in sold),
+            checked_in=sum(t.checked_in_at is not None for t in confirmed),
+            available_seats=available,
+            revenue_cents=sum(t.price_paid.cents for t in confirmed),
+            refunded=sum(t.status is TicketStatus.REFUNDED for t in sold),
         )
 
     def _to_view(self, ticket: Ticket) -> PurchasedTicketView:
