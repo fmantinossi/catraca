@@ -90,10 +90,10 @@
       "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": "docs/F06-cancelamento/eval-report-2026-12-23T15-51-03Z.md",
+      "report_path": "docs/F06-cancelamento/eval-report-2026-12-23T16-00-59Z.md",
       "started_at": "2026-12-23T15:45:23Z",
-      "completed_at": "2026-12-23T15:56:54Z",
-      "updated_at": "2026-12-23T15:56:54Z"
+      "completed_at": "2026-12-23T16:05:59Z",
+      "updated_at": "2026-12-23T16:05:59Z"
     },
     "F07": {
       "name": "Painel",
