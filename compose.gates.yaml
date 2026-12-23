@@ -1,0 +1,29 @@
+# Ambiente descartavel de scripts/run-gates.sh. Nao publica portas.
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: catraca
+      POSTGRES_PASSWORD: catraca
+      POSTGRES_DB: catraca
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      # Por TCP: durante a inicializacao o Postgres so atende no socket local.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, catraca]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  gates:
+    image: ${GATES_IMAGE:?use scripts/run-gates.sh}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://catraca:catraca@db:5432/catraca
+      IN_GATES_CONTAINER: "1"
+      HOME: /tmp
+      MYPY_CACHE_DIR: /tmp/mypy
+      RUFF_CACHE_DIR: /tmp/ruff
+    # Somente leitura: nenhum arquivo do container aparece na arvore de trabalho.
+    volumes: [".:/app:ro"]

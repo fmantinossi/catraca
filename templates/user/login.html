@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_form.html" import field, general_error %}
+{% block title %}Entrar{% endblock %}
+{% block content %}
+<h1>Entrar</h1>
+{{ general_error(form_error) }}
+<form method="post" action="/entrar" novalidate>
+  {{ field("email", "E-mail", form_error, form.get("email", ""), type="email", autocomplete="email") }}
+  {{ field("password", "Senha", form_error, type="password", autocomplete="current-password") }}
+  <button type="submit">Entrar</button>
+</form>
+<p>Ainda não tem conta? <a href="/cadastro">Crie a sua</a>.</p>
+{% endblock %}

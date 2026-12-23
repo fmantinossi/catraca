@@ -1,0 +1,103 @@
+# Catraca: guia para agentes
+
+Venda de ingressos para eventos pequenos. Python 3.12, FastAPI, Jinja2, SQLAlchemy 2 e Postgres 16, tudo em Docker. A máquina precisa só de Docker e Git.
+
+## Comandos
+
+| Comando | Efeito |
+|---|---|
+| `./scripts/start.sh` | Constrói, sobe, migra e executa a seed. Termina quando o produto responde e imprime o endereço. Pode ser repetido. |
+| `./scripts/stop.sh` | Remove containers e rede e mantém os dados. Com `--clean`, apaga também o banco. |
+| `./scripts/run-gates.sh` | Roda os sete gates em container, com Postgres próprio, e limpa tudo ao final. Com `fast`, só tipos e lint. |
+| `./tests/e2e/run.sh` | Dirige a interface do produto no ar com Playwright em container. Não faz parte dos gates. |
+| `git config core.hooksPath .githooks` | Ativa os hooks, uma vez por clone: `pre-commit` roda os gates rápidos e `pre-push`, todos. |
+
+Contas da seed, com a senha `catraca123`: `organizador.a@catraca.test`, `organizador.b@catraca.test` e `participante@catraca.test`.
+
+## Worktrees
+
+Cada worktree roda o próprio produto, ao mesmo tempo que as outras. No clone principal, o projeto Compose é `catraca` e a porta é 8080. Em worktree, o nome do projeto e a porta (8100 a 8899) derivam da branch. Use os mesmos comandos, a partir da worktree, e leia o endereço que `start.sh` imprime.
+
+`COMPOSE_PROJECT_NAME` e `CATRACA_PORT` substituem os valores derivados. Passe os mesmos valores para `start.sh`, `stop.sh` e `tests/e2e/run.sh`:
+
+```sh
+COMPOSE_PROJECT_NAME=catraca-aval CATRACA_PORT=8200 ./scripts/start.sh
+```
+
+Antes de remover uma worktree, rode nela `./scripts/stop.sh --clean`.
+
+## Navegador
+
+Com o produto no ar:
+
+```sh
+./tests/e2e/run.sh                      # todos os fluxos
+./tests/e2e/run.sh contas.spec.mjs      # um arquivo
+```
+
+Para um roteiro avulso, sem criar arquivo no projeto (`E2E_OUTPUT` é uma pasta sua, já existente, para as capturas):
+
+```sh
+E2E_OUTPUT=/caminho/da/pasta ./tests/e2e/run.sh - <<'EOF'
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch();
+const page = await browser.newPage({ baseURL: process.env.BASE_URL });
+await page.goto('/entrar');
+await page.getByLabel('E-mail').fill('organizador.a@catraca.test');
+await page.getByLabel('Senha').fill('catraca123');
+await page.getByRole('button', { name: 'Entrar' }).click();
+await page.getByRole('heading', { name: 'Área do organizador' }).waitFor();
+await page.screenshot({ path: '/output/organizador.png' });
+await browser.close();
+EOF
+```
+
+## Regras
+
+- **Camadas:** `src/infra` depende de `src/usecase`, que depende de `src/domain`. Nunca o contrário. Siga `.claude/skills/clean-arch/SKILL.md` e, para os nomes em Python, `.claude/skills/clean-arch/linters/README.md`.
+- **Locks:** evento primeiro (`SELECT ... FOR UPDATE`), ingresso depois. Vale para todo código que altere os dois.
+- **Transação:** operação com mais de uma escrita usa `UnitOfWork.run`. Repositórios e queries acessam o banco só por `current_connection`.
+- **Dinheiro:** centavos inteiros. Nunca `float`.
+- **Datas:** `timestamptz` no banco, com fuso no código; a interface mostra America/Sao_Paulo.
+- **Acesso:** o papel é exigido na rota (`RoleMiddleware`); a posse do recurso, no caso de uso. Recurso alheio responde 404, como o inexistente.
+- **Variáveis de ambiente:** só em `src/config/env.py`, com valor padrão de desenvolvimento em `compose.yaml` e em `compose.gates.yaml`. O produto sobe sem `.env`.
+- **Testes:** ficam ao lado do código (`x_test.py`). Os que usam banco usam Postgres real. Teste pulado reprova o gate.
+- **Gate que falha:** corrija o código, não o gate. `--no-verify` é proibido.
+- **Quem implementa não avalia:** a avaliação de uma feature é feita por outro agente, contra o `contract.md`, exercitando o produto no ar.
+- **Relatórios são imutáveis:** nunca edite nem apague um relatório de avaliação; uma nova avaliação gera um novo arquivo.
+- **Textos da interface:** em português. HTML semântico, com `label` ligado a cada campo.
+
+## Como acrescentar uma feature
+
+Features são implementadas em paralelo. Crie arquivos próprios e altere o mínimo de linhas comuns.
+
+1. **Código:** uma pasta com o nome da feature em cada camada, com `__init__.py` vazio.
+2. **Composição e rotas:** um `src/compose_<feature>.py` que instancia os casos de uso e devolve `list[HttpRoute]`. Em `src/main.py` entram só o import e uma linha na lista de rotas.
+3. **Tabelas:** um arquivo de tabelas em `src/infra/persistence` e uma migration em `migrations/versions`, com `revision` iniciada pelo ID da feature. Aponte `down_revision` para a última migration existente ao começar. Duas features podem partir da mesma: `start.sh` e os testes sobem todas as pontas.
+4. **Formulários:** o handler do POST deixa o erro de domínio subir. `FormErrorMiddleware(página, handler)` reexibe a página do GET com os valores enviados e a mensagem. Use os macros de `templates/_form.html`.
+5. **Página de gestão do evento:** é montada de seções. Cada feature acrescenta a sua em um template próprio, com rota de POST própria, e uma linha na lista de seções da página.
+6. **Resposta que não é página (API):** envolva o handler em um middleware próprio que traduza os erros em JSON, como `FormErrorMiddleware` faz para formulários.
+7. **Testes:** as fixtures `client`, `database` e `config` de `conftest.py` já entregam o banco migrado e vazio, com qualquer tabela nova. Fluxos de navegador vão em um arquivo próprio em `tests/e2e`.
+
+## Mapa dos artefatos
+
+| Caminho | Conteúdo |
+|---|---|
+| `docs/PRD.md` | Requisitos, regras R01 a R13, dependências entre features e critérios de aceite |
+| `docs/prd_progress.json` | Estado de cada feature |
+| `docs/F01-base-e-contas` | `spec.md`, `plan.md` e `contract.md` da F01. Cada feature tem uma pasta igual, que também guarda os relatórios de avaliação |
+| `.claude/skills` | Skills do processo: `prd-writer`, `spec-writer`, `implement-feature`, `evaluator`, `fix-runner` e as demais |
+| `src/domain` | Entidades, objetos de valor, erros e interfaces |
+| `src/usecase` | Casos de uso |
+| `src/infra` | HTTP, repositórios, gateways e transação |
+| `src/config/env.py` | Leitura das variáveis de ambiente |
+| `src/main.py` | Raiz de composição da web |
+| `src/seed.py` | Raiz de composição da seed |
+| `templates` | Páginas Jinja2 |
+| `migrations/versions` | Migrations do Alembic |
+| `conftest.py` | Fixtures dos testes |
+| `tests/e2e` | Fluxos de navegador com Playwright |
+| `scripts` | Subir, derrubar, gates e verificação de arquitetura |
+| `.githooks` | Hooks do Git |
+| `compose.yaml` | Ambiente do produto |
+| `compose.gates.yaml` | Ambiente descartável dos gates |

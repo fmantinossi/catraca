@@ -1,0 +1,10 @@
+# So o que as imagens usam.
+*
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!migrations
+!src
+!templates
+**/__pycache__
+**/*_test.py

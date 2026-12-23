@@ -1,0 +1,41 @@
+# Produto. Suba com ./scripts/start.sh, que define o nome do projeto e a porta.
+# Todos os valores sao de desenvolvimento: nenhum .env e necessario.
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: catraca
+      POSTGRES_PASSWORD: catraca
+      POSTGRES_DB: catraca
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      # Por TCP: durante a inicializacao o Postgres so atende no socket local.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, catraca]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  web:
+    build:
+      context: .
+      target: app
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://catraca:catraca@db:5432/catraca
+    # So na maquina local: as credenciais da seed sao publicas. tests/e2e usa a rede do Compose.
+    ports: ["127.0.0.1:${CATRACA_PORT:-8080}:8000"]
+    networks:
+      default:
+        # Endereco usado por tests/e2e. "web" nao serve: e um TLD em que o Chromium exige HTTPS.
+        aliases: [catraca]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:

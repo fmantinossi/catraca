@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Catraca</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 50rem; margin: 0 auto; padding: 1rem; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #ccc; padding-bottom: 1rem; }
+    header nav, header form { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+    label { display: block; font-weight: 600; }
+    input { font: inherit; padding: .4rem; width: 100%; max-width: 24rem; box-sizing: border-box; }
+    button { font: inherit; padding: .4rem 1rem; }
+    [role="alert"] { color: #a40000; margin: .25rem 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Principal">
+      <a href="/">Catraca</a>
+      {% if user and user.role == "organizer" %}
+      <a href="/organizador">Área do organizador</a>
+      {% endif %}
+    </nav>
+    {% if user %}
+    <form method="post" action="/sair">
+      <span>{{ user.name }}</span>
+      <button type="submit">Sair</button>
+    </form>
+    {% else %}
+    <nav aria-label="Conta">
+      <a href="/entrar">Entrar</a>
+      <a href="/cadastro">Criar conta</a>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

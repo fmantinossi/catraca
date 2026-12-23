@@ -1,0 +1,20 @@
+{# Campo com label e, se o erro for dele, a mensagem ligada ao input. #}
+{% macro field(name, label, form_error, value="", type="text") %}
+{% set invalid = form_error and form_error.field == name %}
+<p>
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value }}" required
+    {%- if invalid %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}
+    {{- kwargs | xmlattr }}>
+</p>
+{% if invalid %}
+<p id="{{ name }}-error" role="alert">{{ form_error.message }}</p>
+{% endif %}
+{% endmacro %}
+
+{# Erro que nao pertence a um campo especifico. #}
+{% macro general_error(form_error) %}
+{% if form_error and not form_error.field %}
+<p role="alert">{{ form_error.message }}</p>
+{% endif %}
+{% endmacro %}
